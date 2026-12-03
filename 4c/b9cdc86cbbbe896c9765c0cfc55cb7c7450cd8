@@ -1,0 +1,14 @@
+sites/marketing/index.html
+  h_6bbd00fe0a456a 384,400-401,408-413
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4cb9cdc86cbbbe896c9765c0cfc55cb7c7450cd8",
+  "prompts": {},
+  "humans": {
+    "h_6bbd00fe0a456a": {
+      "author": "Paul Shippy <pshippy@gmail.com>"
+    }
+  }
+}
