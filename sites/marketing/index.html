@@ -214,10 +214,50 @@
     footer a:hover { color: var(--text); }
     .footer-links { display: flex; justify-content: center; gap: 28px; margin-bottom: 16px; flex-wrap: wrap; }
 
+    /* SCREENSHOTS */
+    .shots-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+    }
+    .shot-card {
+      background: var(--dark-card); border-radius: var(--radius); overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.06); margin: 0;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    .shot-card:hover { border-color: var(--blue); transform: translateY(-4px); }
+    .shot-card img {
+      width: 100%; height: auto; display: block;
+      aspect-ratio: 9 / 18; object-fit: cover; object-position: top center;
+      background: #000;
+    }
+    .shot-card figcaption { padding: 20px 22px 22px; }
+    .shot-card figcaption strong { display: block; font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+    .shot-card figcaption span { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.55; display: block; }
+    .shot-hero { border-color: rgba(34,211,238,0.45); position: relative; }
+    .shot-hero:hover { border-color: var(--accent); }
+    .shot-badge {
+      position: absolute; top: 14px; left: 14px;
+      background: var(--accent); color: #06232a;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+      padding: 5px 12px; border-radius: 999px;
+    }
+    .shots-banner {
+      display: block; margin: 0 0 24px; overflow: hidden;
+      background: var(--dark-card); border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .shots-banner img {
+      width: 100%; height: auto; display: block;
+      aspect-ratio: 16 / 8; object-fit: cover; object-position: top center;
+    }
+    .shots-banner figcaption { padding: 18px 24px; color: var(--text-secondary); font-size: 0.9rem; }
+    .shots-banner figcaption strong { color: var(--text); }
+
     /* RESPONSIVE */
     @media (max-width: 640px) {
       .nav-links { display: none; }
       .features-grid { grid-template-columns: 1fr; }
+      .shots-grid { grid-template-columns: 1fr; max-width: 420px; margin: 0 auto; }
+      .shots-banner { display: none; }
       .steps::before { left: 27px; }
       section { padding: 64px 0; }
     }
@@ -333,6 +373,45 @@
           <p>Tap any career for the full picture: day-in-the-life narrative, education requirements, skills breakdown, market demand, and career images.</p>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section id="screenshots">
+  <div class="container">
+    <p class="section-label">A look inside</p>
+    <h2 class="section-title">See it in action</h2>
+    <p class="section-desc">Fresh captures from version 1.1.0 — swipe through careers, explore the map, reality-check the numbers, and turn picks into step-by-step action plans.</p>
+    <figure class="shots-banner">
+      <img src="screenshots/ipad-13/04-map.jpg" alt="Careerality career map on iPad showing career paths laid out spatially" loading="lazy" width="800" height="400">
+      <figcaption><strong>Also great on iPad.</strong> The career map spreads out on the big screen — pan, zoom, and compare paths side by side.</figcaption>
+    </figure>
+    <div class="shots-grid">
+      <figure class="shot-card shot-hero">
+        <span class="shot-badge" aria-hidden="true">Start here</span>
+        <img src="screenshots/iphone-6.9/02-discover.jpg" alt="Discover screen in Careerality 1.1.0 showing swipeable career cards with salary and ROI data" loading="lazy" width="800" height="1600">
+        <figcaption><strong>Discover</strong><span>Swipe through real career paths — each card shows salary, ROI, and a day-in-the-life snapshot.</span></figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/iphone-6.9/04-map.jpg" alt="Career map screen showing career paths arranged by fit and salary" loading="lazy" width="800" height="1600">
+        <figcaption><strong>Career map</strong><span>See the landscape at a glance — find clusters of high-fit, high-payoff paths worth exploring.</span></figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/iphone-6.9/05-reality-check.jpg" alt="Reality check screen breaking down salary, education cost, and break-even timeline" loading="lazy" width="800" height="1600">
+        <figcaption><strong>Reality check</strong><span>Honest numbers up front — salary, education cost, and how long until the investment pays off.</span></figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/iphone-6.9/03-search.jpg" alt="Search and filter screen with salary range, state, and education pathway filters" loading="lazy" width="800" height="1600">
+        <figcaption><strong>Search &amp; filter</strong><span>Filter by state, salary, and education path — sort by ROI, salary, or market demand.</span></figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/iphone-6.9/07-insights.jpg" alt="Insights screen with personalized career recommendations and match reasoning" loading="lazy" width="800" height="1600">
+        <figcaption><strong>Insights</strong><span>Personalized picks that get smarter the more you swipe — with the reasoning explained.</span></figcaption>
+      </figure>
+      <figure class="shot-card">
+        <img src="screenshots/iphone-6.9/08-action-plans.jpg" alt="Action plans screen showing step-by-step roadmap for a chosen career path" loading="lazy" width="800" height="1600">
+        <figcaption><strong>Action plans</strong><span>Liked a career? Get a concrete roadmap — education steps, skills, and milestones.</span></figcaption>
+      </figure>
     </div>
   </div>
 </section>
