@@ -1,0 +1,18 @@
+app-store/ios/description.txt
+  h_6bbd00fe0a456a 3-10,21-26
+app-store/ios/promotional_text.txt
+  h_6bbd00fe0a456a 1
+sites/marketing/index.html
+  h_6bbd00fe0a456a 217-254,259-260,380-418
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "40fa345615562a9add3c9c00ecc5b587589d4de5",
+  "prompts": {},
+  "humans": {
+    "h_6bbd00fe0a456a": {
+      "author": "Paul Shippy <pshippy@gmail.com>"
+    }
+  }
+}
