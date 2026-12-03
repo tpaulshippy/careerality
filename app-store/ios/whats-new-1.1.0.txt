@@ -1,0 +1,16 @@
+Version 1.1.0 – What's New (draft for App Store Connect, Build 25)
+
+Discover your path faster with our biggest update yet:
+
+• Guided onboarding – answer a quick quiz to personalize your first session
+• Global search – find any career instantly, with recents, popular picks, and state filtering
+• Interactive map explorer – explore pay, demand, and ROI across the U.S. by state
+• Salary Reality Check – see what a salary is really worth where you want to live, with budget breakdowns and break-even timelines
+• Side-by-side compare – line up saved careers on salary, ROI, and break-even
+• Action plans – turn interest into next steps with trackable readiness checklists
+• My Insights – see patterns in what you like, from top interests to swipe trends
+• Motivation that sticks – earn XP, levels, streaks, and achievements as you explore
+• Smarter Discover – improved ranking surfaces better matches first, with faster, more reliable feeds
+• Polish – dark-mode fixes, smoother pickers, and stability improvements
+
+Thank you for exploring with Careerality – find a career that actually pays off.
