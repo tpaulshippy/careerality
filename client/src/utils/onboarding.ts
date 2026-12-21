@@ -54,12 +54,15 @@ export const PRIORITY_OPTIONS: PriorityOption[] = [
 
 // Education preference -> O*NET Job Zone cap actually applied to the feed.
 // Zones: 1 little/no prep, 2 some prep, 3 medium (associate), 4 considerable
-// (bachelor's), 5 extensive (graduate). 'any' means no cap.
+// (bachelor's), 5 extensive (graduate). 'any' and 'graduate' are uncapped:
+// a cap of 5 would exclude nothing known (5 is the scale max) but would
+// still drop NULL-zone rows, whose prep level is merely unrecorded. The
+// preference itself is still stored distinctly (see OnboardingPayload.eduPref).
 export const EDU_MAX_JOB_ZONE: Record<EduPref, number | null> = {
   none: 2,
   associate: 3,
   bachelor: 4,
-  graduate: 5,
+  graduate: null,
   any: null,
 };
 
@@ -73,7 +76,6 @@ export const EDUCATION_CAP_OPTIONS: EducationCapOption[] = [
   { maxJobZone: 2, label: 'No degree / short training' },
   { maxJobZone: 3, label: "Up to associate's" },
   { maxJobZone: 4, label: "Up to bachelor's" },
-  { maxJobZone: 5, label: 'Graduate OK' },
 ];
 
 export interface BreakevenOption {

@@ -98,6 +98,14 @@ describe('assemblePayload', () => {
     });
   });
 
+  it('treats graduate as uncapped so NULL-zone rows are not dropped', () => {
+    // Zone 5 is the scale maximum: a 5 cap would exclude no known zone but
+    // would drop rows with unrecorded zones. eduPref stays 'graduate'.
+    const payload = assemblePayload({ ...EMPTY_ANSWERS, eduPref: 'graduate' });
+    expect(payload.filterPatch.maxJobZone).toBeNull();
+    expect(payload.eduPref).toBe('graduate');
+  });
+
   it('maps every salary preset to its minimum salary', () => {
     const byKey = Object.fromEntries(SALARY_PRESETS.map(p => [p.key, p.minSalary]));
     expect(byKey).toEqual({
