@@ -388,6 +388,8 @@ describe("GET /api/roi", () => {
       return res.records.map((r: { occupation_code: string }) => r.occupation_code);
     };
     expect(await codes("desk_only=1")).toEqual(["15-1252.00", "43-9061.00"]);
+    // Active contrast: known non-desk only (unknown-flag row excluded).
+    expect(await codes("desk_only=active")).toEqual(["29-1141.00"]);
     expect(await codes("people_facing=people")).toEqual(["29-1141.00", "43-9061.00"]);
     expect(await codes("people_facing=solo")).toEqual(["15-1252.00"]);
     expect(await codes("soc_groups=15,43")).toEqual(["15-1252.00", "43-9061.00"]);

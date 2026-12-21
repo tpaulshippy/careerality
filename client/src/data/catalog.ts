@@ -1,4 +1,4 @@
-import { CareerROI, PeopleFacingPref, RoiResponse, SortOption, SwipeApiRecord } from '../types';
+import { CareerROI, DeskPref, PeopleFacingPref, RoiResponse, SortOption, SwipeApiRecord } from '../types';
 import { apiClient } from '../api/client';
 // Bundler-friendly synchronous load: Metro inlines this JSON at bundle time,
 // so every catalog LIST is available offline with zero network calls.
@@ -100,7 +100,7 @@ export interface CatalogQuery {
   per_page?: number;
   excludeIds?: number[];
   // Preference filters; mirror server preferenceFilters (routes/roi.ts).
-  desk_only?: boolean;
+  desk_only?: DeskPref;
   people_facing?: PeopleFacingPref;
   soc_groups?: string[];
   max_breakeven?: number;
@@ -297,7 +297,8 @@ export function queryCatalog(opts: CatalogQuery = {}): RoiResponse {
   const maxSalary = opts.max_salary;
   if (minSalary != null) filtered = filtered.filter(r => r.salary != null && (r.salary as number) >= minSalary);
   if (maxSalary != null) filtered = filtered.filter(r => r.salary != null && (r.salary as number) <= maxSalary);
-  if (opts.desk_only) filtered = filtered.filter(r => r.desk === true);
+  if (opts.desk_only === 'desk') filtered = filtered.filter(r => r.desk === true);
+  if (opts.desk_only === 'active') filtered = filtered.filter(r => r.desk === false);
   if (opts.people_facing === 'people') filtered = filtered.filter(r => r.people === true);
   if (opts.people_facing === 'solo') filtered = filtered.filter(r => r.people === false);
   if (opts.soc_groups && opts.soc_groups.length > 0) {
@@ -412,7 +413,7 @@ export interface QueryCareersParams {
   q?: string;
   per_page?: number;
   excludeIds?: number[];
-  desk_only?: boolean;
+  desk_only?: DeskPref;
   people_facing?: PeopleFacingPref;
   soc_groups?: string[];
   max_breakeven?: number;
@@ -440,7 +441,8 @@ export async function queryCareers(params: QueryCareersParams = {}): Promise<Roi
   if (params.area_code !== undefined) clean.area_code = params.area_code;
   if (params.min_salary !== undefined) clean.min_salary = params.min_salary;
   if (params.max_salary !== undefined) clean.max_salary = params.max_salary;
-  if (params.desk_only) clean.desk_only = '1';
+  if (params.desk_only === 'desk') clean.desk_only = '1';
+  if (params.desk_only === 'active') clean.desk_only = 'active';
   if (params.people_facing && params.people_facing !== 'any') clean.people_facing = params.people_facing;
   if (params.soc_groups && params.soc_groups.length > 0) clean.soc_groups = params.soc_groups.join(',');
   if (params.max_breakeven != null) clean.max_breakeven = params.max_breakeven;

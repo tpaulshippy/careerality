@@ -288,8 +288,23 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinish }) => {
           <View style={styles.chipWrap}>
             <FilterChip
               label="Desk job only"
-              selected={answers.deskOnly}
-              onPress={() => setAnswers(prev => ({ ...prev, deskOnly: !prev.deskOnly }))}
+              selected={answers.deskPref === 'desk'}
+              onPress={() =>
+                setAnswers(prev => ({
+                  ...prev,
+                  deskPref: prev.deskPref === 'desk' ? 'any' : 'desk',
+                }))
+              }
+            />
+            <FilterChip
+              label="Active / hands-on"
+              selected={answers.deskPref === 'active'}
+              onPress={() =>
+                setAnswers(prev => ({
+                  ...prev,
+                  deskPref: prev.deskPref === 'active' ? 'any' : 'active',
+                }))
+              }
             />
             <FilterChip
               label="With people all day"
@@ -313,8 +328,8 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinish }) => {
             />
           </View>
           <Text style={[styles.stepHint, { color: theme.colors.text.secondary }]}>
-            Desk = mostly sitting indoors, with little standing, walking, or outdoor
-            work. Leave everything off for any kind of workday.
+            Desk = mostly sitting indoors; active = standing, walking, hands-on, or
+            outdoor work. Leave everything off for any kind of workday.
           </Text>
         </View>
       )}

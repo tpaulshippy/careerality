@@ -106,7 +106,7 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
         ...(filters.salaryMin > 0 ? { min_salary: filters.salaryMin } : {}),
         ...(filters.salaryMax < 1000000 ? { max_salary: filters.salaryMax } : {}),
         ...(filters.sortBy ? { sort: filters.sortBy } : {}),
-        ...(filters.deskOnly ? { desk_only: true } : {}),
+        ...(filters.deskPref !== 'any' ? { desk_only: filters.deskPref } : {}),
         ...(filters.peopleFacing && filters.peopleFacing !== 'any'
           ? { people_facing: filters.peopleFacing }
           : {}),
@@ -163,7 +163,7 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
     filters.salaryMin,
     filters.salaryMax,
     filters.sortBy,
-    filters.deskOnly,
+    filters.deskPref,
     filters.peopleFacing,
     filters.socGroups,
     filters.maxBreakeven,
@@ -298,7 +298,7 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
       salaryMin: filterState.minSalary,
       salaryMax: filterState.maxSalary,
       sortBy: filterState.sortBy,
-      deskOnly: filterState.deskOnly,
+      deskPref: filterState.deskPref,
       peopleFacing: filterState.peopleFacing,
       socGroups: filterState.socGroups,
       maxBreakeven: filterState.maxBreakeven,
@@ -307,7 +307,7 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
   }, [applyFilters]);
 
   const hasPreferenceFilters =
-    filters.deskOnly ||
+    filters.deskPref !== 'any' ||
     filters.peopleFacing !== 'any' ||
     filters.socGroups.length > 0 ||
     filters.maxBreakeven != null ||
@@ -315,7 +315,7 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
 
   const clearPreferenceFilters = useCallback(() => {
     applyFilters({
-      deskOnly: false,
+      deskPref: 'any',
       peopleFacing: 'any',
       socGroups: [],
       maxBreakeven: null,
@@ -466,7 +466,7 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
           minSalary: filters.salaryMin,
           maxSalary: filters.salaryMax,
           sortBy: filters.sortBy,
-          deskOnly: filters.deskOnly,
+          deskPref: filters.deskPref,
           peopleFacing: filters.peopleFacing,
           socGroups: filters.socGroups,
           maxBreakeven: filters.maxBreakeven,

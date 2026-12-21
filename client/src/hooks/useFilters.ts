@@ -1,13 +1,13 @@
 import { useCallback } from 'react';
 import { useLocalStorage } from './useLocalStorage';
-import { PeopleFacingPref, SortOption } from '../types';
+import { DeskPref, PeopleFacingPref, SortOption } from '../types';
 
 export interface Filters {
   stateCode: string;
   salaryMin: number;
   salaryMax: number;
   sortBy: SortOption;
-  deskOnly: boolean;
+  deskPref: DeskPref;
   peopleFacing: PeopleFacingPref;
   socGroups: string[];
   maxBreakeven: number | null;
@@ -19,7 +19,7 @@ const DEFAULT_FILTERS: Filters = {
   salaryMin: 0,
   salaryMax: 1000000,
   sortBy: 'roi',
-  deskOnly: false,
+  deskPref: 'any',
   peopleFacing: 'any',
   socGroups: [],
   maxBreakeven: null,

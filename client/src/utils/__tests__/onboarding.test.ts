@@ -60,7 +60,7 @@ describe('assemblePayload', () => {
       filterPatch: {
         stateCode: '99',
         minSalary: 0,
-        deskOnly: false,
+        deskPref: 'any',
         peopleFacing: 'any',
         socGroups: [],
         maxBreakeven: null,
@@ -78,7 +78,7 @@ describe('assemblePayload', () => {
         salaryPreset: '75k',
         eduPref: 'none',
         priority: 'breakeven',
-        deskOnly: true,
+        deskPref: 'desk',
         peopleFacing: 'people',
         fieldGroups: ['15', '43'],
         maxBreakeven: 5,
@@ -87,7 +87,7 @@ describe('assemblePayload', () => {
       filterPatch: {
         stateCode: '06',
         minSalary: 75000,
-        deskOnly: true,
+        deskPref: 'desk',
         peopleFacing: 'people',
         socGroups: ['15', '43'],
         maxBreakeven: 5,

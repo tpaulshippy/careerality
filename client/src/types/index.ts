@@ -90,14 +90,18 @@ export type SortOption = 'roi' | 'salary' | 'breakeven' | 'demand';
 // 'people' = contact-with-others-heavy jobs, 'solo' = the rest (known only).
 export type PeopleFacingPref = 'any' | 'people' | 'solo';
 
+// Mirror contrast on the physical axis: 'desk' = sitting-dominant indoors
+// jobs, 'active' = known non-desk (standing/walking/hands-on/outdoor) jobs.
+export type DeskPref = 'any' | 'desk' | 'active';
+
 export interface FilterState {
   stateCode: string;
   minSalary: number;
   maxSalary: number;
   sortBy: SortOption;
   // Preference filters (onboarding + FilterSheet). Defaults are inert:
-  // deskOnly false, peopleFacing 'any', no SOC groups, no ceilings.
-  deskOnly: boolean;
+  // deskPref/peopleFacing 'any', no SOC groups, no ceilings.
+  deskPref: DeskPref;
   peopleFacing: PeopleFacingPref;
   socGroups: string[];
   maxBreakeven: number | null;

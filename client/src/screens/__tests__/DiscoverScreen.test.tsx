@@ -53,7 +53,7 @@ jest.mock('../../hooks/useFilters', () => {
     salaryMin: 0,
     salaryMax: 1000000,
     sortBy: 'roi',
-    deskOnly: false,
+    deskPref: 'any',
     peopleFacing: 'any' as const,
     socGroups: [] as string[],
     maxBreakeven: null,

@@ -87,7 +87,7 @@ export default function App() {
       setSalaryMin(payload.filterPatch.minSalary);
       setSortBy(payload.sortBy);
       applyFilters({
-        deskOnly: payload.filterPatch.deskOnly,
+        deskPref: payload.filterPatch.deskPref,
         peopleFacing: payload.filterPatch.peopleFacing,
         socGroups: payload.filterPatch.socGroups,
         maxBreakeven: payload.filterPatch.maxBreakeven,

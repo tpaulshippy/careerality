@@ -224,7 +224,8 @@ function parseMaxBound(raw: string | undefined): number | null {
 
 // User preference filters (onboarding / FilterSheet), mirrored by
 // queryCatalog in client/src/data/catalog.ts:
-//   desk_only=1|true          desk_based = 1
+//   desk_only=1|true|desk     desk_based = 1
+//   desk_only=active          desk_based = 0 (known non-desk)
 //   people_facing=people|solo people_facing = 1 | 0
 //   soc_groups=15,29          SOC major group = first 2 code digits
 //   max_breakeven=<years>     years_to_breakeven <= bound (NULL excluded)
@@ -233,8 +234,9 @@ function parseMaxBound(raw: string | undefined): number | null {
 function preferenceFilters(params: Record<string, string | undefined>): Where[] {
   const out: Where[] = [];
   const deskOnly = params["desk_only"]?.trim().toLowerCase();
-  if (deskOnly === "1" || deskOnly === "true")
+  if (deskOnly === "1" || deskOnly === "true" || deskOnly === "desk")
     out.push(eq(careerRoi.desk_based, 1));
+  else if (deskOnly === "active") out.push(eq(careerRoi.desk_based, 0));
   const people = params["people_facing"]?.trim().toLowerCase();
   if (people === "people" || people === "true")
     out.push(eq(careerRoi.people_facing, 1));

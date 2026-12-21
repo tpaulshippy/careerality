@@ -98,7 +98,9 @@ describe('catalog', () => {
 
   it('filters by work style, field, breakeven ceiling, and job-zone cap', () => {
     // Desk-only: software rows (desk=1) in roi order; nurses/teachers excluded.
-    expect(ids(queryCatalog({ desk_only: true }).records)).toEqual([4, 1]);
+    expect(ids(queryCatalog({ desk_only: 'desk' }).records)).toEqual([4, 1]);
+    // Active contrast: known non-desk rows only (row 3 unknown excluded).
+    expect(ids(queryCatalog({ desk_only: 'active' }).records)).toEqual([2, 5, 6]);
     // People-facing: nurses + NY teacher; solo: software only. Row 3 has
     // unknown flags (16-wide fixture row) and is excluded by both.
     expect(ids(queryCatalog({ people_facing: 'people' }).records)).toEqual([2, 5, 6]);
@@ -112,7 +114,7 @@ describe('catalog', () => {
     expect(queryCatalog({ max_job_zone: 3 }).pagy.count).toBe(0);
     expect(ids(queryCatalog({ max_job_zone: 4 }).records)).toEqual([4, 1, 2, 5, 6, 3]);
     // Combined preferences intersect.
-    expect(ids(queryCatalog({ desk_only: true, people_facing: 'solo', max_breakeven: 4 }).records)).toEqual([4, 1]);
+    expect(ids(queryCatalog({ desk_only: 'desk', people_facing: 'solo', max_breakeven: 4 }).records)).toEqual([4, 1]);
     // Flags surface on CareerROI records; unknown stays null.
     expect(findLocalById(1)?.desk_based).toBe(true);
     expect(findLocalById(1)?.people_facing).toBe(false);

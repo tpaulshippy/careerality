@@ -1,4 +1,4 @@
-import { PeopleFacingPref, SortOption } from '../types';
+import { DeskPref, PeopleFacingPref, SortOption } from '../types';
 
 export const NATIONAL_STATE_CODE = '99';
 export const DEFAULT_EDU_PREF: EduPref = 'any';
@@ -146,7 +146,7 @@ export interface OnboardingAnswers {
   priority: SortOption | null;
   // Work-style + field steps default to unrestricted ("any") so they never
   // block progress; only education/location/salary/priority require a pick.
-  deskOnly: boolean;
+  deskPref: DeskPref;
   peopleFacing: PeopleFacingPref;
   fieldGroups: string[];
   maxBreakeven: number | null;
@@ -157,7 +157,7 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
   salaryPreset: null,
   eduPref: null,
   priority: null,
-  deskOnly: false,
+  deskPref: 'any',
   peopleFacing: 'any',
   fieldGroups: [],
   maxBreakeven: null,
@@ -182,7 +182,7 @@ export interface OnboardingPayload {
   filterPatch: {
     stateCode: string;
     minSalary: number;
-    deskOnly: boolean;
+    deskPref: DeskPref;
     peopleFacing: PeopleFacingPref;
     socGroups: string[];
     maxBreakeven: number | null;
@@ -200,7 +200,7 @@ export const assemblePayload = (answers: OnboardingAnswers): OnboardingPayload =
     filterPatch: {
       stateCode: answers.stateCode ?? NATIONAL_STATE_CODE,
       minSalary: preset.minSalary,
-      deskOnly: answers.deskOnly,
+      deskPref: answers.deskPref,
       peopleFacing: answers.peopleFacing,
       socGroups: [...answers.fieldGroups],
       maxBreakeven: answers.maxBreakeven,

@@ -16,7 +16,7 @@ import MultiSlider from '@ptomasroos/react-native-multi-slider';
 import { useTheme } from '../hooks/useTheme';
 import { listStatesOrFallback } from '../data/catalog';
 import { FilterChip } from './FilterChip';
-import { FilterState, PeopleFacingPref, SortOption } from '../types';
+import { DeskPref, FilterState, PeopleFacingPref, SortOption } from '../types';
 import { BREAKEVEN_OPTIONS, EDUCATION_CAP_OPTIONS, FIELD_OPTIONS } from '../utils/onboarding';
 
 export type { FilterState };
@@ -33,12 +33,18 @@ const defaultFilters: FilterState = {
   minSalary: 0,
   maxSalary: 1000000,
   sortBy: 'roi',
-  deskOnly: false,
+  deskPref: 'any',
   peopleFacing: 'any',
   socGroups: [],
   maxBreakeven: null,
   maxJobZone: null,
 };
+
+const DESK_OPTIONS: { key: DeskPref; label: string }[] = [
+  { key: 'any', label: 'Any — desk or active' },
+  { key: 'desk', label: 'Desk job only (mostly sitting, indoors)' },
+  { key: 'active', label: 'Active / hands-on (not a desk job)' },
+];
 
 const PEOPLE_OPTIONS: { key: PeopleFacingPref; label: string }[] = [
   { key: 'any', label: 'Any — people or solo' },
@@ -244,28 +250,31 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
                   <Text style={[styles.sectionTitle, { color: theme.colors.primary }]}>
                     Work Style
                   </Text>
-                  <TouchableOpacity
-                    style={[
-                      styles.optionRow,
-                      { borderColor: theme.colors.border },
-                      filters.deskOnly && {
-                        backgroundColor: theme.colors.primaryLight,
-                        borderColor: theme.colors.primary,
-                      },
-                    ]}
-                    onPress={() => setFilters(prev => ({ ...prev, deskOnly: !prev.deskOnly }))}
-                    activeOpacity={0.8}
-                  >
-                    <Text
+                  {DESK_OPTIONS.map((option) => (
+                    <TouchableOpacity
+                      key={option.key}
                       style={[
-                        styles.optionRowText,
-                        { color: theme.colors.text.primary },
-                        filters.deskOnly && { color: theme.colors.primary },
+                        styles.optionRow,
+                        { borderColor: theme.colors.border },
+                        filters.deskPref === option.key && {
+                          backgroundColor: theme.colors.primaryLight,
+                          borderColor: theme.colors.primary,
+                        },
                       ]}
+                      onPress={() => setFilters(prev => ({ ...prev, deskPref: option.key }))}
+                      activeOpacity={0.8}
                     >
-                      Desk job only (mostly sitting, indoors)
-                    </Text>
-                  </TouchableOpacity>
+                      <Text
+                        style={[
+                          styles.optionRowText,
+                          { color: theme.colors.text.primary },
+                          filters.deskPref === option.key && { color: theme.colors.primary },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
                   {PEOPLE_OPTIONS.map((option) => (
                     <TouchableOpacity
                       key={option.key}
