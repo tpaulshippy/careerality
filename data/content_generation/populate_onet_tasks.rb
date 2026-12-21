@@ -24,7 +24,7 @@ class PopulateOnetTasks
 
   def load_task_statements
     file_path = File.expand_path(
-      '../careers/onetsql/db_30_2_text/Task Statements.txt',
+      '../careers/onetsql/db_31_1_text/Task Statements.txt',
       __dir__
     )
 
@@ -105,7 +105,7 @@ class PopulateOnetTasks
 
   def load_task_ratings
     file_path = File.expand_path(
-      '../careers/onetsql/db_30_2_text/Task Ratings.txt',
+      '../careers/onetsql/db_31_1_text/Task Ratings.txt',
       __dir__
     )
 

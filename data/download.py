@@ -6,8 +6,8 @@ See README.md for data sources and licensing information.
 
 Downloaded Data:
 ---------------
-1. O*NET Database 30.2 (downloaded): 
-   - Location: data/careers/onetsql/db_30_2_text/
+1. O*NET Database 31.1 (downloaded): 
+   - Location: data/careers/onetsql/db_31_1_text/
    - Contains: Occupation data, skills, abilities, knowledge, tasks, work context,
      education requirements, job zones, interests, work activities, technology skills
    - Source: https://www.onetcenter.org/database.html
@@ -19,8 +19,8 @@ Downloaded Data:
     - Source: https://download.bls.gov/pub/time.series/oe/
     - License: Public Domain
     - Note: For annual OES data, manually download from:
-      https://www.bls.gov/oes/special-requests/oesm24all.zip
-      and extract all_data_M_2024.xlsx to data/salary/oesm24all/
+      https://www.bls.gov/oes/special-requests/oesm25all.zip
+      and extract all_data_M_2025.xlsx to data/salary/oesm25all/
 
 3. IPEDS Education Data:
    - Location: data/education/
@@ -58,7 +58,7 @@ import zipfile
 import io
 from urllib.error import URLError, HTTPError
 
-ONET_VERSION = "30.2"
+ONET_VERSION = "31.1"
 ONET_ZIP_URL = f"https://www.onetcenter.org/dl_files/database/db_{ONET_VERSION.replace('.', '_')}_text.zip"
 
 BLS_OE_BASE_URL = "https://download.bls.gov/pub/time.series/oe/"
@@ -74,25 +74,25 @@ BLS_OE_FILES = [
     "oe.data.0.Current",
 ]
 
-IPEDS_BASE_URL = "https://nces.ed.gov/ipeds/datacenter/data/"
+IPEDS_BASE_URL = "https://nces.ed.gov/ipeds/complete-data-files/"
 IPEDS_KEY_FILES = [
-    "HD2023",
-    "IC2023",
-    "ADM2023",
-    "C2023_A",
-    "EF2022A",
-    "GR2023",
-    "SFA2223",
+    "HD2024",
+    "IC2024",
+    "ADM2024",
+    "C2024_A",
+    "EF2023A",
+    "GR2024",
+    "SFA2324",
 ]
 
-IPEDS_COST_URL = "https://nces.ed.gov/ipeds/data-generator?year=2024&tableName={}&HasRV=0&type=csv"
+IPEDS_COST_URL = "https://nces.ed.gov/ipeds/complete-data-files/{}.zip"
 IPEDS_COST_FILES = ["COST1_2024", "COST2_2024"]
 
 EPI_COST_OF_LIVING_URL = "https://files.epi.org/uploads/fbc_data_2026.xlsx"
 
-BLS_OEWS_STATE_URL = "https://www.bls.gov/oes/special.requests/oesm24st.zip"
-ONET_EDUCATION_URL = "https://www.onetcenter.org/dl_files/database/db_29_0_excel/Education%2C%20Training%2C%20and%20%20Experience.xlsx"
-ONET_SOC_CROSSWALK_URL = "https://www.onetcenter.org/taxonomy/2019/list/2019_Crosswalk_ONET_SOC_2019_to_SOC_2018.xlsx"
+BLS_OEWS_STATE_URL = "https://www.bls.gov/oes/special-requests/oesm25st.zip"
+ONET_EDUCATION_URL = "https://www.onetcenter.org/dl_files/database/db_31_1_excel/Education.xlsx"
+ONET_SOC_CROSSWALK_URL = "https://www.onetcenter.org/taxonomy/2019/soc/2019_to_SOC_Crosswalk.xlsx?fmt=xlsx"
 CIP_SOC_CROSSWALK_URL = "https://nces.ed.gov/ipeds/cipcode/resources.aspx"
 
 ONET_CIP_CROSSWALK_URL = "https://www.onetcenter.org/crosswalks/cip/Education_CIP_to_ONET_SOC.xlsx"
@@ -136,9 +136,9 @@ def download_file(url, dest_path, retries=3):
 def download_bls_data(base_path):
     """Download BLS Occupational Employment and Wage Statistics data.
     
-    Note: For annual OES data (oesm24all), download manually from:
-    https://www.bls.gov/oes/special-requests/oesm24all.zip
-    and extract all_data_M_2024.xlsx to data/salary/oesm24all/
+    Note: For annual OES data (oesm25all), download manually from:
+    https://www.bls.gov/oes/special-requests/oesm25all.zip
+    and extract all_data_M_2025.xlsx to data/salary/oesm25all/
     """
     script_dir = os.path.dirname(os.path.abspath(base_path))
     repo_root = os.path.dirname(script_dir)
@@ -451,8 +451,8 @@ def download_bls_state_oes_data(base_path):
     
     os.makedirs(bls_path, exist_ok=True)
     
-    zip_path = os.path.join(bls_path, "oesm24st.zip")
-    extract_dir = os.path.join(bls_path, "oesm24st")
+    zip_path = os.path.join(bls_path, "oesm25st.zip")
+    extract_dir = os.path.join(bls_path, "oesm25st")
     
     print(f"Downloading BLS OEWS state data to {bls_path}\n")
     
@@ -570,7 +570,7 @@ def download_cip_soc_crosswalk(base_path):
         return True
     else:
         print(f"  Trying alternate source...")
-        alt_url = "https://nces.ed.gov/ipeds/cipcode/download/2020-CIP-to-SOC.xlsx"
+        alt_url = "https://nces.ed.gov/ipeds/cipcode/Files/CIP2020_SOC2018_Crosswalk.xlsx"
         if download_file(alt_url, dest_path):
             size = os.path.getsize(dest_path)
             print(f"OK ({size:,} bytes)")
@@ -657,10 +657,10 @@ def get_downloaded_data_info():
     
     info = {
         "onet": {
-            "location": "data/careers/onetsql/db_30_2_text/",
+            "location": "data/careers/onetsql/db_31_1_text/",
             "files": [],
             "source": "https://www.onetcenter.org/database.html",
-            "version": "30.2",
+            "version": "31.1",
             "description": "O*NET occupational database with skills, abilities, knowledge, tasks, etc."
         },
         "bls": {
@@ -683,7 +683,7 @@ def get_downloaded_data_info():
         }
     }
     
-    onet_path = os.path.join(repo_root, "data/careers/onetsql/db_30_2_text")
+    onet_path = os.path.join(repo_root, "data/careers/onetsql/db_31_1_text")
     if os.path.exists(onet_path):
         info["onet"]["files"] = [f for f in os.listdir(onet_path) if f.endswith(".txt")]
     
@@ -736,7 +736,7 @@ def list_occupation_data():
     print(f"  Source: {info['bls']['source']}")
     print(f"  Files: {len(info['bls']['files'])}")
     print("  Note: For annual OES data, manually download from:")
-    print("        https://www.bls.gov/oes/special-requests/oesm24all.zip")
+    print("        https://www.bls.gov/oes/special-requests/oesm25all.zip")
     print("\n  Key files:")
     
     bls_key_files = [

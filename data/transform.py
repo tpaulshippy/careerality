@@ -27,6 +27,9 @@ def transform_career_profiles():
     conn = get_connection()
     cursor = conn.cursor()
 
+    # onet_tasks FK-references career_profiles(occupation_code); it is derived
+    # data regenerated afterward by content_generation/populate_onet_tasks.rb.
+    cursor.execute("DELETE FROM onet_tasks")
     cursor.execute("DELETE FROM career_profiles")
     conn.commit()
 
@@ -459,7 +462,7 @@ def get_tuition_by_education_level(education_category):
     years = years_map.get(cat_int, 4)
     
     base_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    ic_path = os.path.join(base_path, 'data', 'education', 'IC2023.csv')
+    ic_path = os.path.join(base_path, 'data', 'education', 'ic2024.csv')
     cost_path = os.path.join(base_path, 'data', 'education', 'COST1_2024.csv')
     
     target_level = 1 if cat_int >= 5 else (2 if cat_int == 5 else 3)

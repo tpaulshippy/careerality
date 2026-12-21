@@ -184,23 +184,23 @@ def load_onet_data():
     conn = get_connection()
     cursor = conn.cursor()
     
-    onet_dir = os.path.join(DATA_DIR, 'careers', 'onetsql', 'db_30_2_text')
+    onet_dir = os.path.join(DATA_DIR, 'careers', 'onetsql', 'db_31_1_text')
     
     files = [
         ('occupations', 'Occupation Data.txt'),
         ('abilities', 'Abilities.txt'),
-        ('skills', 'Skills.txt'),
+        ('skills', 'Essential Skills.txt'),
+        ('skills', 'Transferable Skills.txt'),
         ('knowledge', 'Knowledge.txt'),
         ('tasks', 'Task Statements.txt'),
         ('work_activities', 'Work Activities.txt'),
         ('work_context', 'Work Context.txt'),
         ('work_styles', 'Work Styles.txt'),
-        ('interests', 'Interests.txt'),
-        ('work_values', 'Work Values.txt'),
+        ('interests', 'Career Interest Types.txt'),
         ('job_zones', 'Job Zones.txt'),
-        ('technology_skills', 'Technology Skills.txt'),
-        ('tools_used', 'Tools Used.txt'),
-        ('education_experience', 'Education, Training, and Experience.txt'),
+        ('technology_skills', 'Software Skills.txt'),
+        ('education_experience', 'Education.txt'),
+        ('education_experience', 'Training and Experience.txt'),
     ]
     
     for data_type, filename in files:
@@ -223,11 +223,10 @@ def load_onet_data():
                     clean_data.append(clean_row)
                 
                 query = 'INSERT INTO onet_data (data_type, data) VALUES (%s, %s)'
-                for row in clean_data:
-                    try:
-                        cursor.execute(query, (data_type, json.dumps(row)))
-                    except:
-                        pass
+                values = [(data_type, json.dumps(row)) for row in clean_data]
+                from psycopg2.extras import execute_batch
+                for start in range(0, len(values), 5000):
+                    execute_batch(cursor, query, values[start:start + 5000])
                 
                 conn.commit()
                 print(f"    Loaded {len(df)} rows")
@@ -242,7 +241,7 @@ def load_onet_data():
 def load_education_data():
     print("Loading education data...")
     
-    filepath = os.path.join(DATA_DIR, 'education', 'sfa2223.csv')
+    filepath = os.path.join(DATA_DIR, 'education', 'sfa2324.csv')
     print(f"  Loading student_financial_aid...")
     count = load_csv_to_table(filepath, 'student_financial_aid')
     print(f"    Loaded {count} rows")
@@ -301,9 +300,9 @@ def load_ipeds_cost_data():
 
 
 def load_ipeds_institutions():
-    print("Loading IPEDS institutions (HD2023)...")
+    print("Loading IPEDS institutions (HD2024)...")
     
-    filepath = os.path.join(DATA_DIR, 'education', 'HD2023.csv')
+    filepath = os.path.join(DATA_DIR, 'education', 'hd2024.csv')
     if not os.path.exists(filepath):
         print(f"    File not found: {filepath}")
         return
@@ -356,9 +355,9 @@ def load_ipeds_institutions():
 
 
 def load_ipeds_institutional_characteristics():
-    print("Loading IPEDS institutional characteristics (IC2023)...")
+    print("Loading IPEDS institutional characteristics (IC2024)...")
     
-    filepath = os.path.join(DATA_DIR, 'education', 'IC2023.csv')
+    filepath = os.path.join(DATA_DIR, 'education', 'ic2024.csv')
     if not os.path.exists(filepath):
         print(f"    File not found: {filepath}")
         return
@@ -602,6 +601,9 @@ def load_state_employment_projections():
                 ON CONFLICT DO NOTHING
             '''
             
+            cursor.execute("DELETE FROM state_employment_projections WHERE projection_type = 'long_term'")
+            conn.commit()
+
             from psycopg2.extras import execute_batch
             execute_batch(cursor, query, values)
             conn.commit()
@@ -648,6 +650,9 @@ def load_state_employment_projections():
                 ON CONFLICT DO NOTHING
             '''
             
+            cursor.execute("DELETE FROM state_employment_projections WHERE projection_type = 'short_term'")
+            conn.commit()
+
             from psycopg2.extras import execute_batch
             execute_batch(cursor, query, values)
             conn.commit()
@@ -664,14 +669,14 @@ def load_state_employment_projections():
 def load_bls_state_wages():
     log("Loading BLS state wages data...")
     
-    state_excel = os.path.join(DATA_DIR, 'salary', 'oesm24st')
+    state_excel = os.path.join(DATA_DIR, 'salary', 'oesm25st')
     if not os.path.exists(state_excel):
         log("  State wages directory not found")
         return
     
     xlsx_files = [f for f in os.listdir(state_excel) if f.endswith('.xlsx') or f.endswith('.xls')]
     if not xlsx_files:
-        log("  No Excel files found in oesm24st directory")
+        log("  No Excel files found in oesm25st directory")
         return
     
     excel_file = os.path.join(state_excel, xlsx_files[0])
@@ -705,7 +710,7 @@ def load_bls_state_wages():
                 clean_numeric(row.get('a_mean')),
                 clean_numeric(row.get('h_median')),
                 clean_numeric(row.get('a_median')),
-                2024
+                2025
             ))
         
         query = '''
@@ -738,8 +743,8 @@ def load_bls_state_wages():
 def load_onet_education():
     log("Loading O*NET Education, Training & Experience data...")
     
-    onet_dir = os.path.join(DATA_DIR, 'careers', 'onetsql', 'db_30_2_text')
-    txt_file = os.path.join(onet_dir, 'Education, Training, and Experience.txt')
+    onet_dir = os.path.join(DATA_DIR, 'careers', 'onetsql', 'db_31_1_text')
+    txt_file = os.path.join(onet_dir, 'Education.txt')
     
     if not os.path.exists(txt_file):
         log("  O*NET Education file not found, skipping")
@@ -836,15 +841,14 @@ def load_onet_soc_crosswalk():
     cursor = conn.cursor()
     
     try:
-        df = pd.read_excel(excel_file)
-        df.columns = df.columns.str.strip()
+        df = pd.read_excel(excel_file, header=None).iloc[4:]
         log(f"  Loaded {len(df)} rows from Excel, processing...")
         
         values = []
         for idx, row in df.iterrows():
-            onet_code = str(row.get(0, '')).strip() if pd.notna(row.get(0)) else None
-            soc_code = str(row.get(1, '')).strip() if pd.notna(row.get(1)) else None
-            soc_title = str(row.get(2, '')).strip() if pd.notna(row.get(2)) else None
+            onet_code = str(row.iloc[0]).strip() if pd.notna(row.iloc[0]) else None
+            soc_code = str(row.iloc[2]).strip() if pd.notna(row.iloc[2]) else None
+            soc_title = str(row.iloc[3]).strip() if pd.notna(row.iloc[3]) else None
             
             if onet_code and soc_code:
                 values.append((
@@ -888,52 +892,28 @@ def load_cip_soc_crosswalk():
     cursor = conn.cursor()
     
     try:
-        df = pd.read_excel(cip_file, sheet_name=None)
-        log(f"  Found {len(df)} sheets in workbook")
+        sheet_df = pd.read_excel(cip_file, sheet_name='SOC-CIP')
+        log(f"  Loaded {len(sheet_df)} rows from SOC-CIP sheet")
         
         values = []
-        for sheet_name, sheet_df in df.items():
-            sheet_df.columns = sheet_df.columns.str.strip()
-            
-            for idx, row in sheet_df.iterrows():
-                soc_code = None
+        for idx, row in sheet_df.iterrows():
+            soc_code = str(row['SOC2018Code']).strip() if pd.notna(row['SOC2018Code']) else None
+            cip_raw = row['CIP2020Code']
+            if pd.isna(cip_raw):
                 cip_code = None
-                cip_title = None
-                
-                for col in row.index:
-                    col_lower = str(col).lower()
-                    if 'soc' in col_lower and 'code' in col_lower:
-                        soc_code = str(row[col]).strip() if pd.notna(row[col]) else None
-                    elif 'cip' in col_lower and 'code' in col_lower:
-                        cip_code = str(row[col]).strip() if pd.notna(row[col]) else None
-                    elif 'cip' in col_lower and 'title' in col_lower:
-                        cip_title = str(row[col]).strip() if pd.notna(row[col]) else None
-                
-                if soc_code and cip_code:
-                    values.append((
-                        soc_code,
-                        cip_code,
-                        cip_title,
-                        False
-                    ))
-        
-        if not values:
-            for sheet_name, sheet_df in df.items():
-                for idx, row in sheet_df.iterrows():
-                    try:
-                        soc_code = str(row.iloc[0]).strip() if pd.notna(row.iloc[0]) else None
-                        cip_code = str(row.iloc[1]).strip() if pd.notna(row.iloc[1]) else None
-                        cip_title = str(row.iloc[2]).strip() if len(row) > 2 and pd.notna(row.iloc[2]) else None
-                        
-                        if soc_code and cip_code:
-                            values.append((
-                                soc_code,
-                                cip_code,
-                                cip_title,
-                                False
-                            ))
-                    except:
-                        pass
+            elif isinstance(cip_raw, (int, float)):
+                cip_code = f"{float(cip_raw):06.4f}"
+            else:
+                cip_code = str(cip_raw).strip()
+            cip_title = str(row['CIP2020Title']).strip() if pd.notna(row['CIP2020Title']) else None
+            
+            if soc_code and cip_code and soc_code != '99-9999' and cip_code != '99.9999':
+                values.append((
+                    soc_code,
+                    cip_code,
+                    cip_title,
+                    False
+                ))
         
         query = '''
             INSERT INTO cip_soc_crosswalk 
@@ -969,13 +949,13 @@ def load_onet_cip_crosswalk():
     cursor = conn.cursor()
     
     try:
-        df = pd.read_excel(cip_file)
+        df = pd.read_excel(cip_file, header=None).iloc[4:]
         log(f"  Loaded {len(df)} rows from Excel, processing...")
         
         values = []
         for idx, row in df.iterrows():
             cip_code = str(row.iloc[0]).strip() if pd.notna(row.iloc[0]) else None
-            onet_code = str(row.iloc[1]).strip() if pd.notna(row.iloc[1]) else None
+            onet_code = str(row.iloc[2]).strip() if pd.notna(row.iloc[2]) else None
             
             if cip_code and onet_code:
                 values.append((
@@ -1007,7 +987,7 @@ def load_onet_cip_crosswalk():
 def load_ipeds_completions():
     log("Loading IPEDS completions data...")
     
-    comp_file = os.path.join(DATA_DIR, 'education', 'C2023_a.csv')
+    comp_file = os.path.join(DATA_DIR, 'education', 'c2024_a.csv')
     
     if not os.path.exists(comp_file):
         log("  IPEDS completions file not found, skipping")
@@ -1035,7 +1015,7 @@ def load_ipeds_completions():
                     unitid,
                     cipcode,
                     ctotalt,
-                    2023
+                    2024
                 ))
         
         query = '''
@@ -1067,7 +1047,7 @@ def load_ipeds_completions():
 def load_salaries():
     log("Loading salaries data from Excel (414K+ rows - this takes a while)...")
     
-    excel_file = os.path.join(DATA_DIR, 'salary', 'oesm24all', 'all_data_M_2024.xlsx')
+    excel_file = os.path.join(DATA_DIR, 'salary', 'oesm25all', 'all_data_M_2025.xlsx')
     if not os.path.exists(excel_file):
         log("  Salaries Excel file not found")
         return
@@ -1115,7 +1095,7 @@ def load_salaries():
                 clean_numeric(row.get('a_pct90')),
                 clean_numeric(row.get('annual')),
                 clean_numeric(row.get('hourly')),
-                2024
+                2025
             ))
         
         query = '''
