@@ -67,6 +67,17 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
 }) => {
   const theme = useTheme();
   const [filters, setFilters] = useState<FilterState>(initialFilters || defaultFilters);
+  // Re-seed from initialFilters on the closed->open edge: the sheet stays
+  // mounted while closed, so filters applied/cleared elsewhere (e.g.
+  // Discover's "Clear those preferences") would otherwise leave stale
+  // selections here to silently re-apply. Edge-triggered on `visible`
+  // (not an effect on initialFilters, whose identity changes on every
+  // Discover render) so in-progress edits while open are never clobbered.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setFilters(initialFilters || defaultFilters);
+  }
   const [states, setStates] = useState<{ area_code: string; area_name: string }[]>([]);
   const [statesLoading, setStatesLoading] = useState(false);
   const [statesError, setStatesError] = useState<string | null>(null);
