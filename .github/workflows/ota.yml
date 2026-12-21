@@ -45,14 +45,11 @@ jobs:
           set -euo pipefail
           rm -rf dist
           npx expo export --platform ios --no-bytecode --output-dir dist --clear
-          fingerprint_output=$(npx eas fingerprint:generate --json --non-interactive --platform ios --environment production 2>/dev/null)
-          current_runtime=$(printf '%s' "{${fingerprint_output#*\{}" | jq -r '.hash')
-          if [ -z "$current_runtime" ] || [ "$current_runtime" = "null" ]; then
-            echo "Unable to determine the iOS OTA runtime"
-            exit 1
-          fi
-          # EAS Update filters by runtime; local builds are intentionally not listed on EAS.
-          echo "Publishing iOS OTA for runtime $current_runtime to testflight"
+          # sdkVersion runtime policy (client/app.json): updates key off the
+          # SDK version, so this reaches every build on SDK 55 regardless of
+          # fingerprint. Never publish JS that requires native changes not
+          # yet shipped in a store build.
+          echo "Publishing iOS OTA (sdkVersion runtime) to testflight"
           npx eas update --channel testflight --environment production --platform ios \
             --input-dir dist --skip-bundler \
             --message "$UPDATE_MESSAGE"
