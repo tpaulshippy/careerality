@@ -352,6 +352,69 @@ describe("GET /api/roi", () => {
     ]);
   });
 
+  test("preference filters: desk_only, people_facing, soc_groups, ceilings", async () => {
+    // Distinct roi values keep the roi order deterministic.
+    await seedRoi("15-1252.00", "99", {
+      roi_percentage: 30,
+      desk_based: 1,
+      people_facing: 0,
+      job_zone: 4,
+      years_to_breakeven: 2,
+    });
+    await seedRoi("29-1141.00", "99", {
+      roi_percentage: 20,
+      desk_based: 0,
+      people_facing: 1,
+      job_zone: 5,
+      years_to_breakeven: 8,
+    });
+    await seedRoi("43-9061.00", "99", {
+      roi_percentage: 10,
+      desk_based: 1,
+      people_facing: 1,
+      job_zone: 2,
+      years_to_breakeven: 1,
+    });
+    await seedRoi("47-2061.00", "99", {
+      roi_percentage: 5,
+      desk_based: null,
+      people_facing: null,
+      job_zone: 2,
+      years_to_breakeven: null,
+    });
+    const app = testApp(db);
+    const codes = async (qs: string) => {
+      const res = await body(await app.request(`/api/roi?sort=roi&${qs}`, {}, testEnv));
+      return res.records.map((r: { occupation_code: string }) => r.occupation_code);
+    };
+    expect(await codes("desk_only=1")).toEqual(["15-1252.00", "43-9061.00"]);
+    expect(await codes("people_facing=people")).toEqual(["29-1141.00", "43-9061.00"]);
+    expect(await codes("people_facing=solo")).toEqual(["15-1252.00"]);
+    expect(await codes("soc_groups=15,43")).toEqual(["15-1252.00", "43-9061.00"]);
+    // Invalid group codes are ignored, leaving the feed unfiltered.
+    expect(await codes("soc_groups=xx,1")).toEqual([
+      "15-1252.00",
+      "29-1141.00",
+      "43-9061.00",
+      "47-2061.00",
+    ]);
+    // Ceilings exclude NULLs (unknown breakeven must not pass a ceiling).
+    expect(await codes("max_breakeven=2")).toEqual(["15-1252.00", "43-9061.00"]);
+    expect(await codes("max_job_zone=2")).toEqual(["43-9061.00", "47-2061.00"]);
+    // Invalid ceiling ignored; combined filters intersect.
+    expect(await codes("max_breakeven=abc")).toHaveLength(4);
+    expect(await codes("desk_only=1&people_facing=people")).toEqual(["43-9061.00"]);
+    // Flags serialize as boolean | null (unknown stays null, never false).
+    const res = await body(await app.request("/api/roi?sort=roi", {}, testEnv));
+    const byCode = Object.fromEntries(
+      res.records.map((r: { occupation_code: string }) => [r.occupation_code, r]),
+    );
+    expect(byCode["15-1252.00"].desk_based).toBe(true);
+    expect(byCode["15-1252.00"].people_facing).toBe(false);
+    expect(byCode["47-2061.00"].desk_based).toBeNull();
+    expect(byCode["47-2061.00"].people_facing).toBeNull();
+  });
+
   test("non-numeric salary bounds behave like Rails to_f (0)", async () => {
     await seedRoi("15-1252.00", "99", { annual_median_salary: 40000 });
     await seedRoi("29-1141.00", "99", { annual_median_salary: -5000 });

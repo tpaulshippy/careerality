@@ -1,4 +1,4 @@
-import { CareerROI, RoiResponse, SortOption, SwipeApiRecord } from '../types';
+import { CareerROI, PeopleFacingPref, RoiResponse, SortOption, SwipeApiRecord } from '../types';
 import { apiClient } from '../api/client';
 // Bundler-friendly synchronous load: Metro inlines this JSON at bundle time,
 // so every catalog LIST is available offline with zero network calls.
@@ -8,7 +8,9 @@ import bundledCatalog from '../../assets/data/catalog.v1.json';
  * Exact v1 shape produced by server/scripts/export_pg_to_catalog.py.
  * rows: [occIdx, areaIdx, id, salary, eduCost, breakeven, roi, jobZone,
  *        eduLevel, indIdx, demandRank, demandScore, openings, growth,
- *        colIndex, adjSalary]
+ *        colIndex, adjSalary, deskBased?, peopleFacing?]
+ * Trailing flag columns (1/0) are optional: bundles exported before the
+ * 0007 work-context flags have 16-wide rows and parse as unknown (null).
  */
 export type CatalogRowTuple = [
   number,
@@ -27,6 +29,8 @@ export type CatalogRowTuple = [
   number | null,
   number | null,
   number | null,
+  (number | null)?,
+  (number | null)?,
 ];
 
 export interface CatalogBundle {
@@ -74,6 +78,9 @@ interface ParsedRow {
   growth: number | null;
   col: number | null;
   adj: number | null;
+  desk: boolean | null;
+  people: boolean | null;
+  socGroup: string;
 }
 
 export interface CatalogMeta {
@@ -92,6 +99,12 @@ export interface CatalogQuery {
   page?: number;
   per_page?: number;
   excludeIds?: number[];
+  // Preference filters; mirror server preferenceFilters (routes/roi.ts).
+  desk_only?: boolean;
+  people_facing?: PeopleFacingPref;
+  soc_groups?: string[];
+  max_breakeven?: number;
+  max_job_zone?: number;
 }
 
 export interface MapSummary {
@@ -150,7 +163,15 @@ function parseRow(t: CatalogRowTuple, bundle: CatalogBundle): ParsedRow | null {
     growth: num(t[13]),
     col: num(t[14]),
     adj: num(t[15]),
+    desk: flag01(num(t[16])),
+    people: flag01(num(t[17])),
+    socGroup: occ.c.slice(0, 2),
   };
+}
+
+// Bundle flag columns are 1/0 with null for unknown (pre-0007 bundles).
+function flag01(v: number | null): boolean | null {
+  return v === 1 ? true : v === 0 ? false : null;
 }
 
 /**
@@ -237,6 +258,8 @@ export function toCareerROI(r: ParsedRow): CareerROI {
     demand_score: r.dscore,
     avg_annual_openings: r.openings,
     projected_growth_percent: r.growth,
+    desk_based: r.desk,
+    people_facing: r.people,
   };
 }
 
@@ -274,6 +297,15 @@ export function queryCatalog(opts: CatalogQuery = {}): RoiResponse {
   const maxSalary = opts.max_salary;
   if (minSalary != null) filtered = filtered.filter(r => r.salary != null && (r.salary as number) >= minSalary);
   if (maxSalary != null) filtered = filtered.filter(r => r.salary != null && (r.salary as number) <= maxSalary);
+  if (opts.desk_only) filtered = filtered.filter(r => r.desk === true);
+  if (opts.people_facing === 'people') filtered = filtered.filter(r => r.people === true);
+  if (opts.people_facing === 'solo') filtered = filtered.filter(r => r.people === false);
+  if (opts.soc_groups && opts.soc_groups.length > 0) {
+    const groups = new Set(opts.soc_groups);
+    filtered = filtered.filter(r => groups.has(r.socGroup));
+  }
+  if (opts.max_breakeven != null) filtered = filtered.filter(r => r.breakeven != null && (r.breakeven as number) <= (opts.max_breakeven as number));
+  if (opts.max_job_zone != null) filtered = filtered.filter(r => r.jobZone != null && (r.jobZone as number) <= (opts.max_job_zone as number));
   if (q) filtered = filtered.filter(r => r.occName.toLowerCase().includes(q));
   if (excluded) filtered = filtered.filter(r => !excluded.has(r.id));
 
@@ -380,6 +412,11 @@ export interface QueryCareersParams {
   q?: string;
   per_page?: number;
   excludeIds?: number[];
+  desk_only?: boolean;
+  people_facing?: PeopleFacingPref;
+  soc_groups?: string[];
+  max_breakeven?: number;
+  max_job_zone?: number;
   /** Forwarded to apiClient.searchCareers on the server-fallback path only. */
   signal?: AbortSignal;
 }
@@ -403,6 +440,11 @@ export async function queryCareers(params: QueryCareersParams = {}): Promise<Roi
   if (params.area_code !== undefined) clean.area_code = params.area_code;
   if (params.min_salary !== undefined) clean.min_salary = params.min_salary;
   if (params.max_salary !== undefined) clean.max_salary = params.max_salary;
+  if (params.desk_only) clean.desk_only = '1';
+  if (params.people_facing && params.people_facing !== 'any') clean.people_facing = params.people_facing;
+  if (params.soc_groups && params.soc_groups.length > 0) clean.soc_groups = params.soc_groups.join(',');
+  if (params.max_breakeven != null) clean.max_breakeven = params.max_breakeven;
+  if (params.max_job_zone != null) clean.max_job_zone = params.max_job_zone;
   clean.sort = sort;
   return apiClient.getCareers(clean);
 }

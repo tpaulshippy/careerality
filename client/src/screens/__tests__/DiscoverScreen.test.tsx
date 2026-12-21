@@ -45,16 +45,38 @@ jest.mock('../../hooks/useSwipe', () => {
   };
 });
 
-jest.mock('../../hooks/useFilters', () => ({
-  useFilters: () => ({
-    filters: { stateCode: '99', salaryMin: 0, salaryMax: 1000000, sortBy: 'roi' },
-    setStateCode: jest.fn(),
-    setSalaryMin: jest.fn(),
-    setSalaryMax: jest.fn(),
-    setSortBy: jest.fn(),
-    resetFilters: jest.fn(),
-  }),
-}));
+jest.mock('../../hooks/useFilters', () => {
+  // Stable identities: fresh objects/arrays per render would change
+  // DiscoverScreen's fetchCareers deps (socGroups) every render and loop.
+  const filters = {
+    stateCode: '99',
+    salaryMin: 0,
+    salaryMax: 1000000,
+    sortBy: 'roi',
+    deskOnly: false,
+    peopleFacing: 'any' as const,
+    socGroups: [] as string[],
+    maxBreakeven: null,
+    maxJobZone: null,
+  };
+  const setStateCode = jest.fn();
+  const setSalaryMin = jest.fn();
+  const setSalaryMax = jest.fn();
+  const setSortBy = jest.fn();
+  const applyFilters = jest.fn();
+  const resetFilters = jest.fn();
+  return {
+    useFilters: () => ({
+      filters,
+      setStateCode,
+      setSalaryMin,
+      setSalaryMax,
+      setSortBy,
+      applyFilters,
+      resetFilters,
+    }),
+  };
+});
 
 jest.mock('../../hooks/useTheme', () => ({
   useTheme: () => ({

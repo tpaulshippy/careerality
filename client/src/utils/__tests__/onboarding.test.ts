@@ -41,6 +41,11 @@ describe('canAdvance', () => {
     ).toBe(true);
   });
 
+  it('always allows advancing from work-style and field steps (any is a valid answer)', () => {
+    expect(canAdvance(ONBOARDING_STEPS.workStyle, EMPTY_ANSWERS)).toBe(true);
+    expect(canAdvance(ONBOARDING_STEPS.field, EMPTY_ANSWERS)).toBe(true);
+  });
+
   it('requires a priority on the priority step', () => {
     expect(canAdvance(ONBOARDING_STEPS.priority, EMPTY_ANSWERS)).toBe(false);
     expect(
@@ -52,7 +57,15 @@ describe('canAdvance', () => {
 describe('assemblePayload', () => {
   it('falls back to sensible defaults for unanswered steps', () => {
     expect(assemblePayload(EMPTY_ANSWERS)).toEqual({
-      filterPatch: { stateCode: '99', minSalary: 0 },
+      filterPatch: {
+        stateCode: '99',
+        minSalary: 0,
+        deskOnly: false,
+        peopleFacing: 'any',
+        socGroups: [],
+        maxBreakeven: null,
+        maxJobZone: null,
+      },
       sortBy: 'roi',
       eduPref: 'any',
     });
@@ -65,9 +78,21 @@ describe('assemblePayload', () => {
         salaryPreset: '75k',
         eduPref: 'none',
         priority: 'breakeven',
+        deskOnly: true,
+        peopleFacing: 'people',
+        fieldGroups: ['15', '43'],
+        maxBreakeven: 5,
       })
     ).toEqual({
-      filterPatch: { stateCode: '06', minSalary: 75000 },
+      filterPatch: {
+        stateCode: '06',
+        minSalary: 75000,
+        deskOnly: true,
+        peopleFacing: 'people',
+        socGroups: ['15', '43'],
+        maxBreakeven: 5,
+        maxJobZone: 2,
+      },
       sortBy: 'breakeven',
       eduPref: 'none',
     });
@@ -120,7 +145,7 @@ describe('filterStateOptions', () => {
 
 describe('TOTAL_STEPS', () => {
   it('covers every quiz step including welcome', () => {
-    expect(TOTAL_STEPS).toBe(5);
+    expect(TOTAL_STEPS).toBe(7);
     expect(ONBOARDING_STEPS.priority).toBe(TOTAL_STEPS - 1);
   });
 });

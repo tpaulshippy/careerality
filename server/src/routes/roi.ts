@@ -139,6 +139,8 @@ export function roiJson(row: RoiRow) {
     avg_annual_openings: row.avg_annual_openings,
     projected_growth_percent: dec(row.projected_growth_percent),
     demand_score: dec(row.demand_score),
+    desk_based: flag01(row.desk_based),
+    people_facing: flag01(row.people_facing),
   };
   if (row.content_id == null) return base;
   return {
@@ -170,6 +172,8 @@ const roiColumns = {
   avg_annual_openings: careerRoi.avg_annual_openings,
   projected_growth_percent: careerRoi.projected_growth_percent,
   demand_score: careerRoi.demand_score,
+  desk_based: careerRoi.desk_based,
+  people_facing: careerRoi.people_facing,
   feedArea: careerRoi.feedArea,
   created_at: careerRoi.created_at,
   updated_at: careerRoi.updated_at,
@@ -203,6 +207,56 @@ function parseSalaryBound(raw: string | undefined): number | null {
   if (trimmed === "") return null;
   const v = Number.parseFloat(trimmed);
   return Number.isFinite(v) ? v : 0;
+}
+
+// O*NET Work Context flags are stored 1/0 (NULL=unknown); the API exposes
+// boolean | null so clients never have to guess at unknown-as-false.
+function flag01(v: number | null): boolean | null {
+  return v === 1 ? true : v === 0 ? false : null;
+}
+
+function parseMaxBound(raw: string | undefined): number | null {
+  const trimmed = raw?.trim() ?? "";
+  if (trimmed === "") return null;
+  const v = Number.parseFloat(trimmed);
+  return Number.isFinite(v) ? v : null;
+}
+
+// User preference filters (onboarding / FilterSheet), mirrored by
+// queryCatalog in client/src/data/catalog.ts:
+//   desk_only=1|true          desk_based = 1
+//   people_facing=people|solo people_facing = 1 | 0
+//   soc_groups=15,29          SOC major group = first 2 code digits
+//   max_breakeven=<years>     years_to_breakeven <= bound (NULL excluded)
+//   max_job_zone=<1-5>        job_zone <= bound (NULL excluded)
+// Invalid values are ignored rather than filtering to empty.
+function preferenceFilters(params: Record<string, string | undefined>): Where[] {
+  const out: Where[] = [];
+  const deskOnly = params["desk_only"]?.trim().toLowerCase();
+  if (deskOnly === "1" || deskOnly === "true")
+    out.push(eq(careerRoi.desk_based, 1));
+  const people = params["people_facing"]?.trim().toLowerCase();
+  if (people === "people" || people === "true")
+    out.push(eq(careerRoi.people_facing, 1));
+  else if (people === "solo" || people === "false")
+    out.push(eq(careerRoi.people_facing, 0));
+  const groups = (params["soc_groups"] ?? "")
+    .split(",")
+    .map((g) => g.trim())
+    .filter((g) => /^[0-9]{2}$/.test(g));
+  if (groups.length > 0)
+    out.push(
+      sql`substr(${careerRoi.occupation_code}, 1, 2) IN (${sql.join(
+        groups.map((g) => sql`${g}`),
+        sql`, `,
+      )})`,
+    );
+  const maxBreakeven = parseMaxBound(params["max_breakeven"]);
+  if (maxBreakeven != null)
+    out.push(lte(careerRoi.years_to_breakeven, maxBreakeven));
+  const maxJobZone = parseMaxBound(params["max_job_zone"]);
+  if (maxJobZone != null) out.push(lte(careerRoi.job_zone, maxJobZone));
+  return out;
 }
 
 function salaryFilters(params: Record<string, string | undefined>): Where[] {
@@ -305,6 +359,7 @@ export function roiRoute(db: AppDb) {
     }
 
     const salaryWheres = salaryFilters(q);
+    const preferenceWheres = preferenceFilters(q);
     // Metro rows (84% of the table) are unreachable through the app's
     // filters yet dominated unscoped feeds: scope every feed to national +
     // state areas via the feed_area generated column (see 0006). The shape
@@ -314,6 +369,7 @@ export function roiRoute(db: AppDb) {
       sql`${careerRoi.feedArea} = 1`,
       areaFilter(area),
       ...salaryWheres,
+      ...preferenceWheres,
     ];
     // Rails decides the demand-vs-roi sort from the area/salary filters
     // alone, before the per-user swipe exclusion is applied.
@@ -380,7 +436,7 @@ export function roiRoute(db: AppDb) {
     // anonymous URLs are edge-cached anyway). user_id exclusions are applied
     // as cell-minus-swiped below, not as a live anti-join count.
     let totalOverride: number | null = null;
-    if (salaryWheres.length === 0) {
+    if (salaryWheres.length === 0 && preferenceWheres.length === 0) {
       totalOverride = await summaryCount(
         db,
         !area

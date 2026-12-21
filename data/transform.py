@@ -6,6 +6,7 @@ import psycopg2
 from psycopg2.extras import execute_batch
 
 from soc_utils import normalize_soc_code
+from work_context_flags import load_work_context_cache
 
 def log(msg):
     print(msg)
@@ -557,6 +558,10 @@ def transform_career_roi():
         if row[0] and row[1]:
             job_zone_cache[row[0]] = int(row[1])
     
+    log("  Loading work-context flags from O*NET...")
+    work_context_cache = load_work_context_cache(cursor)
+    log(f"    Loaded work-context flags for {len(work_context_cache)} occupations")
+
     log("  Loading skills from career_profiles...")
     skills_cache = {}
     cursor.execute("""
@@ -747,6 +752,9 @@ def transform_career_roi():
             growth_component = float(projected_growth_percent or 0) / 100.0 * 0.3
             demand_score = rank_component + growth_component
 
+        desk_based, people_facing = work_context_cache.get(
+            normalized_code.split('.')[0], (None, None))
+
         values.append((
             normalized_code,
             occ_name,
@@ -766,7 +774,9 @@ def transform_career_roi():
             demand_rank,
             int(avg_annual_openings) if avg_annual_openings else None,
             float(projected_growth_percent) if projected_growth_percent else None,
-            float(demand_score) if demand_score is not None else None
+            float(demand_score) if demand_score is not None else None,
+            desk_based,
+            people_facing
         ))
 
     query = """
@@ -774,8 +784,9 @@ def transform_career_roi():
         (occupation_code, occupation_name, area_code, area_name, industry_code, industry_name,
          annual_median_salary, education_cost, years_to_breakeven, roi_percentage, job_zone, 
          education_level, skills, cost_of_living_index, adjusted_salary, demand_rank, 
-         avg_annual_openings, projected_growth_percent, demand_score, created_at, updated_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
+         avg_annual_openings, projected_growth_percent, demand_score, desk_based,
+         people_facing, created_at, updated_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
         ON CONFLICT (occupation_code, area_code, industry_code) DO UPDATE SET
             occupation_name = EXCLUDED.occupation_name,
             area_name = EXCLUDED.area_name,
@@ -794,6 +805,8 @@ def transform_career_roi():
             avg_annual_openings = EXCLUDED.avg_annual_openings,
             projected_growth_percent = EXCLUDED.projected_growth_percent,
             demand_score = EXCLUDED.demand_score,
+            desk_based = EXCLUDED.desk_based,
+            people_facing = EXCLUDED.people_facing,
             updated_at = NOW()
     """
 

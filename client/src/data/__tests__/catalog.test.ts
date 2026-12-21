@@ -48,13 +48,15 @@ const fixture: CatalogBundle = {
     { c: '25-2031.00', n: 'Teachers' },
   ],
   industries: [{ c: '51', n: 'Tech' }],
+  // Trailing columns: [deskBased, peopleFacing] as 1/0. Row 3 deliberately
+  // stays 16-wide (pre-0007 bundle shape) -> flags parse as null/unknown.
   rows: [
-    [0, 0, 1, 120000, 80000, 4, 40, 4, "Bachelor's", 0, 3, 0.9, 50000, 15.5, 1.0, 120000],
-    [1, 0, 2, 80000, 60000, 6, 25, 4, "Bachelor's", 0, 1, 0.95, 100000, 9, 1.0, 80000],
+    [0, 0, 1, 120000, 80000, 4, 40, 4, "Bachelor's", 0, 3, 0.9, 50000, 15.5, 1.0, 120000, 1, 0],
+    [1, 0, 2, 80000, 60000, 6, 25, 4, "Bachelor's", 0, 1, 0.95, 100000, 9, 1.0, 80000, 0, 1],
     [2, 0, 3, 60000, 50000, 8, 10, 4, "Bachelor's", 0, null, null, null, null, 1.0, 60000],
-    [0, 1, 4, 150000, 90000, 3, 50, 4, "Bachelor's", 0, 2, 0.92, 20000, 18, 1.2, 125000],
-    [1, 1, 5, 85000, 65000, 7, 20, 4, "Bachelor's", 0, null, null, 30000, null, 1.2, 70000],
-    [2, 2, 6, 65000, 55000, 9, 12, 4, "Bachelor's", 0, null, null, null, null, 1.1, 59000],
+    [0, 1, 4, 150000, 90000, 3, 50, 4, "Bachelor's", 0, 2, 0.92, 20000, 18, 1.2, 125000, 1, 0],
+    [1, 1, 5, 85000, 65000, 7, 20, 4, "Bachelor's", 0, null, null, 30000, null, 1.2, 70000, 0, 1],
+    [2, 2, 6, 65000, 55000, 9, 12, 4, "Bachelor's", 0, null, null, null, null, 1.1, 59000, 0, 1],
   ],
   map: {
     '0': { count: 3, avgSalary: 86666.7, adjSalary: 86666.7, medianRoi: 25, highRoi: 2, demandCount: 2, demandAvgRank: 2 },
@@ -92,6 +94,29 @@ describe('catalog', () => {
     expect(ids(queryCatalog({ min_salary: 80000 }).records)).toEqual([4, 1, 2, 5]);
     expect(ids(queryCatalog({ max_salary: 80000 }).records)).toEqual([2, 6, 3]);
     expect(ids(queryCatalog({ min_salary: 70000, max_salary: 90000 }).records)).toEqual([2, 5]);
+  });
+
+  it('filters by work style, field, breakeven ceiling, and job-zone cap', () => {
+    // Desk-only: software rows (desk=1) in roi order; nurses/teachers excluded.
+    expect(ids(queryCatalog({ desk_only: true }).records)).toEqual([4, 1]);
+    // People-facing: nurses + NY teacher; solo: software only. Row 3 has
+    // unknown flags (16-wide fixture row) and is excluded by both.
+    expect(ids(queryCatalog({ people_facing: 'people' }).records)).toEqual([2, 5, 6]);
+    expect(ids(queryCatalog({ people_facing: 'solo' }).records)).toEqual([4, 1]);
+    // SOC major groups from the occupation code prefix.
+    expect(ids(queryCatalog({ soc_groups: ['29'] }).records)).toEqual([2, 5]);
+    expect(ids(queryCatalog({ soc_groups: ['15', '25'] }).records)).toEqual([4, 1, 6, 3]);
+    // Breakeven ceiling: rows 4 (3yr) and 1 (4yr) only.
+    expect(ids(queryCatalog({ max_breakeven: 4 }).records)).toEqual([4, 1]);
+    // Job-zone cap: every fixture row is zone 4, so a cap of 3 matches none.
+    expect(queryCatalog({ max_job_zone: 3 }).pagy.count).toBe(0);
+    expect(ids(queryCatalog({ max_job_zone: 4 }).records)).toEqual([4, 1, 2, 5, 6, 3]);
+    // Combined preferences intersect.
+    expect(ids(queryCatalog({ desk_only: true, people_facing: 'solo', max_breakeven: 4 }).records)).toEqual([4, 1]);
+    // Flags surface on CareerROI records; unknown stays null.
+    expect(findLocalById(1)?.desk_based).toBe(true);
+    expect(findLocalById(1)?.people_facing).toBe(false);
+    expect(findLocalById(3)?.desk_based).toBeNull();
   });
 
   it('sorts by roi desc by default', () => {

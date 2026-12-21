@@ -15,7 +15,9 @@ import { Picker } from '@react-native-picker/picker';
 import MultiSlider from '@ptomasroos/react-native-multi-slider';
 import { useTheme } from '../hooks/useTheme';
 import { listStatesOrFallback } from '../data/catalog';
-import { FilterState, SortOption } from '../types';
+import { FilterChip } from './FilterChip';
+import { FilterState, PeopleFacingPref, SortOption } from '../types';
+import { BREAKEVEN_OPTIONS, EDUCATION_CAP_OPTIONS, FIELD_OPTIONS } from '../utils/onboarding';
 
 export type { FilterState };
 
@@ -31,7 +33,18 @@ const defaultFilters: FilterState = {
   minSalary: 0,
   maxSalary: 1000000,
   sortBy: 'roi',
+  deskOnly: false,
+  peopleFacing: 'any',
+  socGroups: [],
+  maxBreakeven: null,
+  maxJobZone: null,
 };
+
+const PEOPLE_OPTIONS: { key: PeopleFacingPref; label: string }[] = [
+  { key: 'any', label: 'Any — people or solo' },
+  { key: 'people', label: 'With people all day' },
+  { key: 'solo', label: 'Mostly solo' },
+];
 
 const SORT_OPTIONS: { key: SortOption; label: string }[] = [
   { key: 'roi', label: 'Best ROI' },
@@ -97,6 +110,15 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
 
   const handleSalaryChange = (selectedMin: number, selectedMax: number) => {
     setFilters(prev => ({ ...prev, minSalary: selectedMin, maxSalary: selectedMax }));
+  };
+
+  const toggleSocGroup = (code: string) => {
+    setFilters(prev => ({
+      ...prev,
+      socGroups: prev.socGroups.includes(code)
+        ? prev.socGroups.filter(c => c !== code)
+        : [...prev.socGroups, code],
+    }));
   };
 
   return (
@@ -217,6 +239,140 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
                     markerStyle={{ borderColor: theme.colors.border, borderWidth: 1 }}
                   />
                 </View>
+
+                <View style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: theme.colors.primary }]}>
+                    Work Style
+                  </Text>
+                  <TouchableOpacity
+                    style={[
+                      styles.optionRow,
+                      { borderColor: theme.colors.border },
+                      filters.deskOnly && {
+                        backgroundColor: theme.colors.primaryLight,
+                        borderColor: theme.colors.primary,
+                      },
+                    ]}
+                    onPress={() => setFilters(prev => ({ ...prev, deskOnly: !prev.deskOnly }))}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      style={[
+                        styles.optionRowText,
+                        { color: theme.colors.text.primary },
+                        filters.deskOnly && { color: theme.colors.primary },
+                      ]}
+                    >
+                      Desk job only (mostly sitting, indoors)
+                    </Text>
+                  </TouchableOpacity>
+                  {PEOPLE_OPTIONS.map((option) => (
+                    <TouchableOpacity
+                      key={option.key}
+                      style={[
+                        styles.optionRow,
+                        { borderColor: theme.colors.border },
+                        filters.peopleFacing === option.key && {
+                          backgroundColor: theme.colors.primaryLight,
+                          borderColor: theme.colors.primary,
+                        },
+                      ]}
+                      onPress={() => setFilters(prev => ({ ...prev, peopleFacing: option.key }))}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.optionRowText,
+                          { color: theme.colors.text.primary },
+                          filters.peopleFacing === option.key && { color: theme.colors.primary },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <View style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: theme.colors.primary }]}>
+                    Fields of Interest
+                  </Text>
+                  <View style={styles.chipWrap}>
+                    {FIELD_OPTIONS.map(option => (
+                      <FilterChip
+                        key={option.code}
+                        label={option.label}
+                        selected={filters.socGroups.includes(option.code)}
+                        onPress={() => toggleSocGroup(option.code)}
+                      />
+                    ))}
+                  </View>
+                  <Text style={[styles.sectionHint, { color: theme.colors.text.secondary }]}>
+                    None selected = every field.
+                  </Text>
+                </View>
+
+                <View style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: theme.colors.primary }]}>
+                    Education Required
+                  </Text>
+                  {EDUCATION_CAP_OPTIONS.map((option) => (
+                    <TouchableOpacity
+                      key={option.label}
+                      style={[
+                        styles.optionRow,
+                        { borderColor: theme.colors.border },
+                        filters.maxJobZone === option.maxJobZone && {
+                          backgroundColor: theme.colors.primaryLight,
+                          borderColor: theme.colors.primary,
+                        },
+                      ]}
+                      onPress={() => setFilters(prev => ({ ...prev, maxJobZone: option.maxJobZone }))}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.optionRowText,
+                          { color: theme.colors.text.primary },
+                          filters.maxJobZone === option.maxJobZone && { color: theme.colors.primary },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <View style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: theme.colors.primary }]}>
+                    Education Payback
+                  </Text>
+                  {BREAKEVEN_OPTIONS.map((option) => (
+                    <TouchableOpacity
+                      key={option.key}
+                      style={[
+                        styles.optionRow,
+                        { borderColor: theme.colors.border },
+                        filters.maxBreakeven === option.value && {
+                          backgroundColor: theme.colors.primaryLight,
+                          borderColor: theme.colors.primary,
+                        },
+                      ]}
+                      onPress={() => setFilters(prev => ({ ...prev, maxBreakeven: option.value }))}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.optionRowText,
+                          { color: theme.colors.text.primary },
+                          filters.maxBreakeven === option.value && { color: theme.colors.primary },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
               </ScrollView>
 
               <View style={styles.footer}>
@@ -310,6 +466,15 @@ const styles = StyleSheet.create({
   } as TextStyle,
   inputLabel: {
     fontSize: 14,
+  } as TextStyle,
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+  } as ViewStyle,
+  sectionHint: {
+    fontSize: 13,
+    marginTop: 8,
   } as TextStyle,
   chipRow: {
     flexDirection: 'row',

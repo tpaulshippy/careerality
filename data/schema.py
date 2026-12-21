@@ -251,6 +251,14 @@ def create_schema():
             skills JSONB,
             cost_of_living_index NUMERIC,
             adjusted_salary NUMERIC,
+            industry_code VARCHAR(20),
+            industry_name VARCHAR(255),
+            demand_rank INTEGER,
+            avg_annual_openings INTEGER,
+            projected_growth_percent NUMERIC,
+            demand_score NUMERIC,
+            desk_based BOOLEAN,
+            people_facing BOOLEAN,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
