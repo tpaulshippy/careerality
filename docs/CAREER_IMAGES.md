@@ -88,6 +88,15 @@ not be downloaded or used.
 
 ## Running it
 
+> **Which database?** Every "database" below means the **local Postgres** `careerality`
+> database (default `localhost`, user `postgres`; override with `DB_NAME`/`PGDATABASE`,
+> `DB_HOST`/`PGHOST`, `DB_USER`/`PGUSER`, `DB_PASSWORD`/`PGPASSWORD`) — the same local
+> Postgres that feeds the catalog bundle and the D1 export (see `docs/LOCAL_CATALOG.md`).
+> It is **not** the production Cloudflare D1 database, which the content-generation
+> scripts never connect to: `career_profiles` exists only in local Postgres, and the
+> `career_images` table in the D1 schema (`server/src/db/schema.ts`) is an unread mirror
+> that nothing here writes to.
+
 ### Step 0: generate the narratives (once, or when a narrative changes)
 
 `generated_narratives/` is **not in git** — it is a generated input, listed in
@@ -101,7 +110,7 @@ server, which is where the cost of this step goes:
 ```bash
 cd data/content_generation
 
-# 1a. Build narrative prompts from the database (career_profiles + onet_tasks).
+# 1a. Build narrative prompts from local Postgres (career_profiles + onet_tasks).
 ruby generate_narratives.rb                 # writes narrative_prompts.json
 
 # 1b. Turn those prompts into narrative JSON via Ollama. ~1,082 calls, so this
@@ -137,7 +146,7 @@ ruby generate_image_prompts.rb
 ruby generate_images.rb
 ```
 
-A database is only required for a career with **no** narrative, where the O\*NET task
+Local Postgres is only required for a career with **no** narrative, where the O\*NET task
 text is borrowed as a fallback. All 1,082 current careers have narratives.
 
 That fallback has a gap worth knowing: by default the run covers only the careers it can
@@ -378,8 +387,9 @@ previous one.
 The summary reports `stale_slots_removed`. If a delete fails the manifest entry is kept, so
 the next run retries it rather than leaving orphaned objects with nothing tracking them.
 
-`UPDATE_DB=true` will also write to the `career_images` table. This is **off by default
-and not required**: the app resolves URLs by convention. Two caveats if you enable it:
+`UPDATE_DB=true` will also write to the `career_images` table in **local Postgres** (not
+the D1 mirror noted at the top). This is **off by default and not required**: the app
+resolves URLs by convention. Two caveats if you enable it:
 
 - The table is currently orphaned — no endpoint serves it, and no screen passes the
   `images` prop.
