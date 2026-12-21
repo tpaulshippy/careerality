@@ -22,6 +22,11 @@ export interface CareerROI {
   day_in_life_summary?: string;
   day_in_life_full?: string;
   video_url?: string;
+  // O*NET Work Context flags (see data/work_context_flags.py): true/false,
+  // null when unknown (no O*NET match, e.g. BLS aggregate rows). Optional
+  // because older catalog bundles / server payloads predate the columns.
+  desk_based?: boolean | null;
+  people_facing?: boolean | null;
 }
 
 export interface RoiResponse {
@@ -82,11 +87,25 @@ export interface Swipe {
 
 export type SortOption = 'roi' | 'salary' | 'breakeven' | 'demand';
 
+// 'people' = contact-with-others-heavy jobs, 'solo' = the rest (known only).
+export type PeopleFacingPref = 'any' | 'people' | 'solo';
+
+// Mirror contrast on the physical axis: 'desk' = sitting-dominant indoors
+// jobs, 'active' = known non-desk (standing/walking/hands-on/outdoor) jobs.
+export type DeskPref = 'any' | 'desk' | 'active';
+
 export interface FilterState {
   stateCode: string;
   minSalary: number;
   maxSalary: number;
   sortBy: SortOption;
+  // Preference filters (onboarding + FilterSheet). Defaults are inert:
+  // deskPref/peopleFacing 'any', no SOC groups, no ceilings.
+  deskPref: DeskPref;
+  peopleFacing: PeopleFacingPref;
+  socGroups: string[];
+  maxBreakeven: number | null;
+  maxJobZone: number | null;
 }
 
 export type SwipeHistory = Swipe[];

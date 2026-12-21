@@ -30,6 +30,10 @@ export const careerRoi = sqliteTable(
     avg_annual_openings: integer("avg_annual_openings"),
     projected_growth_percent: real("projected_growth_percent"),
     demand_score: real("demand_score"),
+    // O*NET Work Context flags (1/0, NULL=unknown); see 0007 migration and
+    // Postgres-side derivation in data/work_context_flags.py.
+    desk_based: integer("desk_based"),
+    people_facing: integer("people_facing"),
     // Generated flag: 1 for national + state/territory areas (see 0006).
     // Declared generated so drizzle omits it from INSERTs (SQLite computes
     // it); the expression mirrors the migration + export list. Feeds

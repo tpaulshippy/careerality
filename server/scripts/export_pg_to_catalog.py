@@ -87,6 +87,10 @@ ROW_COLUMNS = (
     "projected_growth_percent",
     "cost_of_living_index",
     "adjusted_salary",
+    # O*NET Work Context flags (see data/work_context_flags.py). Appended as
+    # trailing bundle columns so older parsers (fixed indices) keep working.
+    "desk_based",
+    "people_facing",
 )
 
 HIGH_ROI_THRESHOLD = 15
@@ -127,6 +131,13 @@ def _int(value):
     if value is None:
         return None
     return int(value)
+
+
+def _flag(value):
+    """Boolean flag -> 1/0, preserving NULL (unknown) as None."""
+    if value is None:
+        return None
+    return 1 if value else 0
 
 
 def _code(value):
@@ -219,6 +230,8 @@ def build_catalog(rows, aggregates):
             _r2(r["projected_growth_percent"]),
             _r2(r["cost_of_living_index"]),
             _money(r["adjusted_salary"]),
+            _flag(r["desk_based"]),
+            _flag(r["people_facing"]),
         ])
 
     area_map = {}

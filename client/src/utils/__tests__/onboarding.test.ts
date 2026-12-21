@@ -41,6 +41,11 @@ describe('canAdvance', () => {
     ).toBe(true);
   });
 
+  it('always allows advancing from work-style and field steps (any is a valid answer)', () => {
+    expect(canAdvance(ONBOARDING_STEPS.workStyle, EMPTY_ANSWERS)).toBe(true);
+    expect(canAdvance(ONBOARDING_STEPS.field, EMPTY_ANSWERS)).toBe(true);
+  });
+
   it('requires a priority on the priority step', () => {
     expect(canAdvance(ONBOARDING_STEPS.priority, EMPTY_ANSWERS)).toBe(false);
     expect(
@@ -52,7 +57,15 @@ describe('canAdvance', () => {
 describe('assemblePayload', () => {
   it('falls back to sensible defaults for unanswered steps', () => {
     expect(assemblePayload(EMPTY_ANSWERS)).toEqual({
-      filterPatch: { stateCode: '99', minSalary: 0 },
+      filterPatch: {
+        stateCode: '99',
+        minSalary: 0,
+        deskPref: 'any',
+        peopleFacing: 'any',
+        socGroups: [],
+        maxBreakeven: null,
+        maxJobZone: null,
+      },
       sortBy: 'roi',
       eduPref: 'any',
     });
@@ -65,12 +78,32 @@ describe('assemblePayload', () => {
         salaryPreset: '75k',
         eduPref: 'none',
         priority: 'breakeven',
+        deskPref: 'desk',
+        peopleFacing: 'people',
+        fieldGroups: ['15', '43'],
+        maxBreakeven: 5,
       })
     ).toEqual({
-      filterPatch: { stateCode: '06', minSalary: 75000 },
+      filterPatch: {
+        stateCode: '06',
+        minSalary: 75000,
+        deskPref: 'desk',
+        peopleFacing: 'people',
+        socGroups: ['15', '43'],
+        maxBreakeven: 5,
+        maxJobZone: 2,
+      },
       sortBy: 'breakeven',
       eduPref: 'none',
     });
+  });
+
+  it('treats graduate as uncapped so NULL-zone rows are not dropped', () => {
+    // Zone 5 is the scale maximum: a 5 cap would exclude no known zone but
+    // would drop rows with unrecorded zones. eduPref stays 'graduate'.
+    const payload = assemblePayload({ ...EMPTY_ANSWERS, eduPref: 'graduate' });
+    expect(payload.filterPatch.maxJobZone).toBeNull();
+    expect(payload.eduPref).toBe('graduate');
   });
 
   it('maps every salary preset to its minimum salary', () => {
@@ -120,7 +153,7 @@ describe('filterStateOptions', () => {
 
 describe('TOTAL_STEPS', () => {
   it('covers every quiz step including welcome', () => {
-    expect(TOTAL_STEPS).toBe(5);
+    expect(TOTAL_STEPS).toBe(7);
     expect(ONBOARDING_STEPS.priority).toBe(TOTAL_STEPS - 1);
   });
 });

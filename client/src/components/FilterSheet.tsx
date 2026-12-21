@@ -15,7 +15,9 @@ import { Picker } from '@react-native-picker/picker';
 import MultiSlider from '@ptomasroos/react-native-multi-slider';
 import { useTheme } from '../hooks/useTheme';
 import { listStatesOrFallback } from '../data/catalog';
-import { FilterState, SortOption } from '../types';
+import { FilterChip } from './FilterChip';
+import { DeskPref, FilterState, PeopleFacingPref, SortOption } from '../types';
+import { BREAKEVEN_OPTIONS, EDUCATION_CAP_OPTIONS, FIELD_OPTIONS } from '../utils/onboarding';
 
 export type { FilterState };
 
@@ -31,7 +33,24 @@ const defaultFilters: FilterState = {
   minSalary: 0,
   maxSalary: 1000000,
   sortBy: 'roi',
+  deskPref: 'any',
+  peopleFacing: 'any',
+  socGroups: [],
+  maxBreakeven: null,
+  maxJobZone: null,
 };
+
+const DESK_OPTIONS: { key: DeskPref; label: string }[] = [
+  { key: 'any', label: 'Any — desk or active' },
+  { key: 'desk', label: 'Desk job only (mostly sitting, indoors)' },
+  { key: 'active', label: 'Active / hands-on (not a desk job)' },
+];
+
+const PEOPLE_OPTIONS: { key: PeopleFacingPref; label: string }[] = [
+  { key: 'any', label: 'Any — people or solo' },
+  { key: 'people', label: 'With people all day' },
+  { key: 'solo', label: 'Mostly solo' },
+];
 
 const SORT_OPTIONS: { key: SortOption; label: string }[] = [
   { key: 'roi', label: 'Best ROI' },
@@ -48,6 +67,17 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
 }) => {
   const theme = useTheme();
   const [filters, setFilters] = useState<FilterState>(initialFilters || defaultFilters);
+  // Re-seed from initialFilters on the closed->open edge: the sheet stays
+  // mounted while closed, so filters applied/cleared elsewhere (e.g.
+  // Discover's "Clear those preferences") would otherwise leave stale
+  // selections here to silently re-apply. Edge-triggered on `visible`
+  // (not an effect on initialFilters, whose identity changes on every
+  // Discover render) so in-progress edits while open are never clobbered.
+  const [wasVisible, setWasVisible] = useState(visible);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setFilters(initialFilters || defaultFilters);
+  }
   const [states, setStates] = useState<{ area_code: string; area_name: string }[]>([]);
   const [statesLoading, setStatesLoading] = useState(false);
   const [statesError, setStatesError] = useState<string | null>(null);
@@ -97,6 +127,15 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
 
   const handleSalaryChange = (selectedMin: number, selectedMax: number) => {
     setFilters(prev => ({ ...prev, minSalary: selectedMin, maxSalary: selectedMax }));
+  };
+
+  const toggleSocGroup = (code: string) => {
+    setFilters(prev => ({
+      ...prev,
+      socGroups: prev.socGroups.includes(code)
+        ? prev.socGroups.filter(c => c !== code)
+        : [...prev.socGroups, code],
+    }));
   };
 
   return (
@@ -217,6 +256,143 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
                     markerStyle={{ borderColor: theme.colors.border, borderWidth: 1 }}
                   />
                 </View>
+
+                <View style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: theme.colors.primary }]}>
+                    Work Style
+                  </Text>
+                  {DESK_OPTIONS.map((option) => (
+                    <TouchableOpacity
+                      key={option.key}
+                      style={[
+                        styles.optionRow,
+                        { borderColor: theme.colors.border },
+                        filters.deskPref === option.key && {
+                          backgroundColor: theme.colors.primaryLight,
+                          borderColor: theme.colors.primary,
+                        },
+                      ]}
+                      onPress={() => setFilters(prev => ({ ...prev, deskPref: option.key }))}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.optionRowText,
+                          { color: theme.colors.text.primary },
+                          filters.deskPref === option.key && { color: theme.colors.primary },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                  {PEOPLE_OPTIONS.map((option) => (
+                    <TouchableOpacity
+                      key={option.key}
+                      style={[
+                        styles.optionRow,
+                        { borderColor: theme.colors.border },
+                        filters.peopleFacing === option.key && {
+                          backgroundColor: theme.colors.primaryLight,
+                          borderColor: theme.colors.primary,
+                        },
+                      ]}
+                      onPress={() => setFilters(prev => ({ ...prev, peopleFacing: option.key }))}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.optionRowText,
+                          { color: theme.colors.text.primary },
+                          filters.peopleFacing === option.key && { color: theme.colors.primary },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <View style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: theme.colors.primary }]}>
+                    Fields of Interest
+                  </Text>
+                  <View style={styles.chipWrap}>
+                    {FIELD_OPTIONS.map(option => (
+                      <FilterChip
+                        key={option.code}
+                        label={option.label}
+                        selected={filters.socGroups.includes(option.code)}
+                        onPress={() => toggleSocGroup(option.code)}
+                      />
+                    ))}
+                  </View>
+                  <Text style={[styles.sectionHint, { color: theme.colors.text.secondary }]}>
+                    None selected = every field.
+                  </Text>
+                </View>
+
+                <View style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: theme.colors.primary }]}>
+                    Education Required
+                  </Text>
+                  {EDUCATION_CAP_OPTIONS.map((option) => (
+                    <TouchableOpacity
+                      key={option.label}
+                      style={[
+                        styles.optionRow,
+                        { borderColor: theme.colors.border },
+                        filters.maxJobZone === option.maxJobZone && {
+                          backgroundColor: theme.colors.primaryLight,
+                          borderColor: theme.colors.primary,
+                        },
+                      ]}
+                      onPress={() => setFilters(prev => ({ ...prev, maxJobZone: option.maxJobZone }))}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.optionRowText,
+                          { color: theme.colors.text.primary },
+                          filters.maxJobZone === option.maxJobZone && { color: theme.colors.primary },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <View style={styles.section}>
+                  <Text style={[styles.sectionTitle, { color: theme.colors.primary }]}>
+                    Education Payback
+                  </Text>
+                  {BREAKEVEN_OPTIONS.map((option) => (
+                    <TouchableOpacity
+                      key={option.key}
+                      style={[
+                        styles.optionRow,
+                        { borderColor: theme.colors.border },
+                        filters.maxBreakeven === option.value && {
+                          backgroundColor: theme.colors.primaryLight,
+                          borderColor: theme.colors.primary,
+                        },
+                      ]}
+                      onPress={() => setFilters(prev => ({ ...prev, maxBreakeven: option.value }))}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.optionRowText,
+                          { color: theme.colors.text.primary },
+                          filters.maxBreakeven === option.value && { color: theme.colors.primary },
+                        ]}
+                      >
+                        {option.label}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
               </ScrollView>
 
               <View style={styles.footer}>
@@ -310,6 +486,15 @@ const styles = StyleSheet.create({
   } as TextStyle,
   inputLabel: {
     fontSize: 14,
+  } as TextStyle,
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+  } as ViewStyle,
+  sectionHint: {
+    fontSize: 13,
+    marginTop: 8,
   } as TextStyle,
   chipRow: {
     flexDirection: 'row',

@@ -56,7 +56,7 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
   const sessionSwipesRef = useRef<Array<{ career_id: number; direction: 'left' | 'right'; feedback?: string }>>([]);
   const rankSeqRef = useRef(0);
 
-  const { filters, setStateCode, setSalaryMin, setSalaryMax, setSortBy } = useFilters();
+  const { filters, setStateCode, applyFilters } = useFilters();
   const gamification = useGamification();
   const { cards, swipeLeft, swipeRight, undo, currentIndex, resetSwipes } = useSwipe(careers);
 
@@ -106,6 +106,13 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
         ...(filters.salaryMin > 0 ? { min_salary: filters.salaryMin } : {}),
         ...(filters.salaryMax < 1000000 ? { max_salary: filters.salaryMax } : {}),
         ...(filters.sortBy ? { sort: filters.sortBy } : {}),
+        ...(filters.deskPref !== 'any' ? { desk_only: filters.deskPref } : {}),
+        ...(filters.peopleFacing && filters.peopleFacing !== 'any'
+          ? { people_facing: filters.peopleFacing }
+          : {}),
+        ...(filters.socGroups.length > 0 ? { soc_groups: filters.socGroups } : {}),
+        ...(filters.maxBreakeven != null ? { max_breakeven: filters.maxBreakeven } : {}),
+        ...(filters.maxJobZone != null ? { max_job_zone: filters.maxJobZone } : {}),
         excludeIds,
       });
 
@@ -151,7 +158,18 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
         setLoadingMore(false);
       }
     }
-  }, [filters.stateCode, filters.salaryMin, filters.salaryMax, filters.sortBy, resetSwipes]);
+  }, [
+    filters.stateCode,
+    filters.salaryMin,
+    filters.salaryMax,
+    filters.sortBy,
+    filters.deskPref,
+    filters.peopleFacing,
+    filters.socGroups,
+    filters.maxBreakeven,
+    filters.maxJobZone,
+    resetSwipes,
+  ]);
 
   useEffect(() => {
     fetchCareers();
@@ -275,11 +293,35 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
   }, [feedbackCareer, rerankRemaining]);
 
   const handleFilterApply = useCallback((filterState: FilterState) => {
-    setStateCode(filterState.stateCode);
-    setSalaryMin(filterState.minSalary);
-    setSalaryMax(filterState.maxSalary);
-    setSortBy(filterState.sortBy);
-  }, [setStateCode, setSalaryMin, setSalaryMax, setSortBy]);
+    applyFilters({
+      stateCode: filterState.stateCode,
+      salaryMin: filterState.minSalary,
+      salaryMax: filterState.maxSalary,
+      sortBy: filterState.sortBy,
+      deskPref: filterState.deskPref,
+      peopleFacing: filterState.peopleFacing,
+      socGroups: filterState.socGroups,
+      maxBreakeven: filterState.maxBreakeven,
+      maxJobZone: filterState.maxJobZone,
+    });
+  }, [applyFilters]);
+
+  const hasPreferenceFilters =
+    filters.deskPref !== 'any' ||
+    filters.peopleFacing !== 'any' ||
+    filters.socGroups.length > 0 ||
+    filters.maxBreakeven != null ||
+    filters.maxJobZone != null;
+
+  const clearPreferenceFilters = useCallback(() => {
+    applyFilters({
+      deskPref: 'any',
+      peopleFacing: 'any',
+      socGroups: [],
+      maxBreakeven: null,
+      maxJobZone: null,
+    });
+  }, [applyFilters]);
 
   const handleUndo = useCallback(() => {
     const undone = undo();
@@ -368,8 +410,17 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
               No careers found
             </Text>
             <Text style={[styles.emptySubtitle, { color: theme.colors.text.secondary }]}>
-              Try again later
+              {hasPreferenceFilters
+                ? 'Your work-style, field, education, or payback preferences matched nothing here.'
+                : 'Try again later'}
             </Text>
+            {hasPreferenceFilters && (
+              <TouchableOpacity onPress={clearPreferenceFilters}>
+                <Text style={{ color: theme.colors.primary, marginTop: 12 }}>
+                  Clear those preferences
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : currentCard ? (
           <SwipeCard
@@ -415,6 +466,11 @@ export const DiscoverScreen: React.FC<DiscoverScreenProps> = ({ searchEnabled })
           minSalary: filters.salaryMin,
           maxSalary: filters.salaryMax,
           sortBy: filters.sortBy,
+          deskPref: filters.deskPref,
+          peopleFacing: filters.peopleFacing,
+          socGroups: filters.socGroups,
+          maxBreakeven: filters.maxBreakeven,
+          maxJobZone: filters.maxJobZone,
         }}
       />
 

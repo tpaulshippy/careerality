@@ -52,7 +52,7 @@ export default function App() {
   );
   // App owns all persistence so queued writes always process even though the
   // quiz unmounts on finish (writes from an unmounting component are dropped).
-  const { setStateCode, setSalaryMin, setSortBy } = useFilters();
+  const { setStateCode, setSalaryMin, setSortBy, applyFilters } = useFilters();
   // Local override wins over the persisted flag because separate
   // useLocalStorage instances of the same key do not re-sync at runtime.
   const [quizActiveOverride, setQuizActiveOverride] = useState<boolean | null>(null);
@@ -86,6 +86,13 @@ export default function App() {
       setStateCode(payload.filterPatch.stateCode);
       setSalaryMin(payload.filterPatch.minSalary);
       setSortBy(payload.sortBy);
+      applyFilters({
+        deskPref: payload.filterPatch.deskPref,
+        peopleFacing: payload.filterPatch.peopleFacing,
+        socGroups: payload.filterPatch.socGroups,
+        maxBreakeven: payload.filterPatch.maxBreakeven,
+        maxJobZone: payload.filterPatch.maxJobZone,
+      });
       setEduPrefStored(payload.eduPref);
       // Remount the navigator so Discover reads the freshly written filters.
       setNavEpoch(prev => prev + 1);

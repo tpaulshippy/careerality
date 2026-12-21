@@ -16,10 +16,12 @@ import { Button } from './Button';
 import { FilterChip } from './FilterChip';
 import {
   assemblePayload,
+  BREAKEVEN_OPTIONS,
   buildStateOptions,
   canAdvance,
   EDU_PREF_OPTIONS,
   EMPTY_ANSWERS,
+  FIELD_OPTIONS,
   filterStateOptions,
   ONBOARDING_STEPS,
   PRIORITY_OPTIONS,
@@ -273,7 +275,91 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinish }) => {
             ))}
           </View>
           <Text style={[styles.stepHint, { color: theme.colors.text.secondary }]}>
-            Saved for smarter recommendations later.
+            We'll only show careers needing up to that level of preparation.
+          </Text>
+        </View>
+      )}
+
+      {step === ONBOARDING_STEPS.workStyle && (
+        <View style={styles.stepContent}>
+          <Text style={[styles.stepTitle, { color: theme.colors.text.primary }]}>
+            What kind of workday sounds right?
+          </Text>
+          <View style={styles.chipWrap}>
+            <FilterChip
+              label="Desk job only"
+              selected={answers.deskPref === 'desk'}
+              onPress={() =>
+                setAnswers(prev => ({
+                  ...prev,
+                  deskPref: prev.deskPref === 'desk' ? 'any' : 'desk',
+                }))
+              }
+            />
+            <FilterChip
+              label="Active / hands-on"
+              selected={answers.deskPref === 'active'}
+              onPress={() =>
+                setAnswers(prev => ({
+                  ...prev,
+                  deskPref: prev.deskPref === 'active' ? 'any' : 'active',
+                }))
+              }
+            />
+            <FilterChip
+              label="With people all day"
+              selected={answers.peopleFacing === 'people'}
+              onPress={() =>
+                setAnswers(prev => ({
+                  ...prev,
+                  peopleFacing: prev.peopleFacing === 'people' ? 'any' : 'people',
+                }))
+              }
+            />
+            <FilterChip
+              label="Mostly solo"
+              selected={answers.peopleFacing === 'solo'}
+              onPress={() =>
+                setAnswers(prev => ({
+                  ...prev,
+                  peopleFacing: prev.peopleFacing === 'solo' ? 'any' : 'solo',
+                }))
+              }
+            />
+          </View>
+          <Text style={[styles.stepHint, { color: theme.colors.text.secondary }]}>
+            Desk = mostly sitting indoors; active = standing, walking, hands-on, or
+            outdoor work. Leave everything off for any kind of workday.
+          </Text>
+        </View>
+      )}
+
+      {step === ONBOARDING_STEPS.field && (
+        <View style={styles.stepContent}>
+          <Text style={[styles.stepTitle, { color: theme.colors.text.primary }]}>
+            Any fields you're curious about?
+          </Text>
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <View style={styles.chipWrap}>
+              {FIELD_OPTIONS.map(option => (
+                <FilterChip
+                  key={option.code}
+                  label={option.label}
+                  selected={answers.fieldGroups.includes(option.code)}
+                  onPress={() =>
+                    setAnswers(prev => ({
+                      ...prev,
+                      fieldGroups: prev.fieldGroups.includes(option.code)
+                        ? prev.fieldGroups.filter(c => c !== option.code)
+                        : [...prev.fieldGroups, option.code],
+                    }))
+                  }
+                />
+              ))}
+            </View>
+          </ScrollView>
+          <Text style={[styles.stepHint, { color: theme.colors.text.secondary }]}>
+            Pick any that sound interesting — or none, to see every field.
           </Text>
         </View>
       )}
@@ -290,6 +376,19 @@ export const OnboardingQuiz: React.FC<OnboardingQuizProps> = ({ onFinish }) => {
                 label={option.label}
                 selected={answers.priority === option.value}
                 onPress={() => setAnswers(prev => ({ ...prev, priority: option.value }))}
+              />
+            ))}
+          </View>
+          <Text style={[styles.stepSubTitle, { color: theme.colors.text.primary }]}>
+            Also only show careers whose education pays back within:
+          </Text>
+          <View style={styles.chipWrap}>
+            {BREAKEVEN_OPTIONS.map(option => (
+              <FilterChip
+                key={option.key}
+                label={option.label}
+                selected={(answers.maxBreakeven ?? null) === option.value}
+                onPress={() => setAnswers(prev => ({ ...prev, maxBreakeven: option.value }))}
               />
             ))}
           </View>
@@ -456,6 +555,13 @@ const styles = StyleSheet.create({
     lineHeight: 34,
     marginTop: 16,
     marginBottom: 20,
+  } as TextStyle,
+  stepSubTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    lineHeight: 24,
+    marginTop: 24,
+    marginBottom: 12,
   } as TextStyle,
   chipWrap: {
     flexDirection: 'row',

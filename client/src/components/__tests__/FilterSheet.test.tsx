@@ -175,4 +175,63 @@ describe('FilterSheet', () => {
     ]);
     expect(getStatesMock).toHaveBeenCalled();
   });
+
+  it('re-seeds from initialFilters when reopened after filters changed elsewhere', async () => {
+    const onApply = jest.fn();
+    const deskOnly = {
+      stateCode: '99',
+      minSalary: 0,
+      maxSalary: 1000000,
+      sortBy: 'roi' as const,
+      deskPref: 'desk' as const,
+      peopleFacing: 'any' as const,
+      socGroups: [],
+      maxBreakeven: null,
+      maxJobZone: null,
+    };
+    const { rerender } = await render(
+      <FilterSheet visible={false} initialFilters={deskOnly} onClose={() => {}} onApply={onApply} />
+    );
+    // Filters cleared externally while the sheet was closed (new object
+    // identity, as Discover passes inline): reopening must show the
+    // cleared values, not the stale desk selection from mount.
+    await rerender(
+      <FilterSheet
+        visible
+        initialFilters={{ ...deskOnly, deskPref: 'any' }}
+        onClose={() => {}}
+        onApply={onApply}
+      />
+    );
+
+    await fireEvent.press(screen.getByText('Apply Filters'));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ deskPref: 'any' }));
+  });
+
+  it('does not clobber in-progress edits when the parent re-renders while open', async () => {
+    const onApply = jest.fn();
+    const initial = {
+      stateCode: '99',
+      minSalary: 0,
+      maxSalary: 1000000,
+      sortBy: 'roi' as const,
+      deskPref: 'desk' as const,
+      peopleFacing: 'any' as const,
+      socGroups: [],
+      maxBreakeven: null,
+      maxJobZone: null,
+    };
+    const { rerender } = await render(
+      <FilterSheet visible initialFilters={initial} onClose={() => {}} onApply={onApply} />
+    );
+    await fireEvent.press(screen.getByText('Active / hands-on (not a desk job)'));
+    // Parent re-render with a fresh-but-equal initialFilters object must
+    // not reset the edit above.
+    await rerender(
+      <FilterSheet visible initialFilters={{ ...initial }} onClose={() => {}} onApply={onApply} />
+    );
+
+    await fireEvent.press(screen.getByText('Apply Filters'));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ deskPref: 'active' }));
+  });
 });
